@@ -185,7 +185,14 @@ function Thread({ color = '#f3e9ef' }: { color?: string }) {
 }
 
 /** Paracord cobra weave like the real collar: a flat band of alternating knots over a core. */
-function Braid({ colors, gap = 0 }: { colors: string[]; gap?: number }) {
+/** where the braid stops on each side of the buckle (angles from the front, 0..2π; the back of the neck is π) */
+export function buckleSpan(scale: number) {
+  const k = scale / RING_R
+  return { from: Math.PI - (BUCKLE.male + 1.5) * k, to: Math.PI + (BUCKLE.female + 1.5) * k, barFrom: Math.PI - (BUCKLE.male - 2) * k, barTo: Math.PI + (BUCKLE.female - 2) * k }
+}
+const BUCKLE = { female: 19, male: 16 } // mm either side of the clip line
+
+function Braid({ colors, gap = 0, back }: { colors: string[]; gap?: number; back?: ReturnType<typeof buckleSpan> }) {
   const parts = useMemo(() => {
     const cs = colors.length ? colors : ['#FF87EB']
     const { w, t, cord } = BAND
@@ -210,6 +217,7 @@ function Braid({ colors, gap = 0 }: { colors: string[]; gap?: number }) {
       for (const side of [-1, 1]) {
         const a = ((k + (side > 0 ? 0.5 : 0)) / N) * Math.PI * 2
         if (gap && (a < gap || a > Math.PI * 2 - gap)) continue
+        if (back && a > back.from - spacing * 0.3 && a < back.to + spacing * 0.3) continue
         rad.set(Math.sin(a), -Math.cos(a), 0)
         tan.set(Math.cos(a), Math.sin(a), 0)
         const pts = profile.map(([r, zf], idx) => {
@@ -235,8 +243,32 @@ function Braid({ colors, gap = 0 }: { colors: string[]; gap?: number }) {
       const th = (i / 16) * Math.PI * 2
       prof.push(new THREE.Vector2((ci + co) / 2 + Math.cos(th) * (co - ci) / 2, Math.sin(th) * zw))
     }
-    const core = new THREE.LatheGeometry(prof, 180, gap, Math.PI * 2 - gap * 2)
-    core.rotateX(Math.PI / 2)
+    const runs: [number, number][] = back ? [[gap, back.from], [back.to, Math.PI * 2 - gap]] : [[gap, Math.PI * 2 - gap]]
+    const core = mergeGeometries(
+      runs.map(([a0, a1]) => {
+        const g = new THREE.LatheGeometry(prof, Math.max(8, Math.round(((a1 - a0) / (Math.PI * 2)) * 180)), a0, a1 - a0)
+        g.rotateX(Math.PI / 2)
+        return g
+      }),
+    )!
+    // the braid ends in a cord loop that wraps the buckle's bar, so the two never blend
+    const ends = back
+      ? [
+          [back.from, back.barFrom],
+          [back.to, back.barTo],
+        ].flatMap(([end, bar]) =>
+          cs.slice(0, 2).map((col, i) => {
+            const a = (end + bar) / 2
+            const half = (RING_R * Math.abs(end - bar)) / 2 + cord * 0.6
+            const ring = Array.from({ length: 16 }, (_, j) => new THREE.Vector3(Math.cos((j / 16) * Math.PI * 2) * half, Math.sin((j / 16) * Math.PI * 2) * t * 0.8, 0))
+            const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 40, cord * 0.95, 10, true)
+            g.translate(0, 0, (i ? 1 : -1) * w * 0.45)
+            g.rotateZ(a)
+            g.translate(RING_R * Math.sin(a), -RING_R * Math.cos(a), 0)
+            return { color: cs.length === 2 ? col : cs[0], geo: g }
+          }),
+        )
+      : []
     // in the open section the two cords run bare, carrying the mostacillas
     const bare = gap
       ? cs.slice(0, 2).map((col, i) => {
@@ -247,8 +279,8 @@ function Braid({ colors, gap = 0 }: { colors: string[]; gap?: number }) {
           return { color: col, geo: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, cord * 0.85, 10, false) }
         })
       : []
-    return { merged, core, coreColor: cs[0], bare }
-  }, [colors, gap])
+    return { merged, core, coreColor: cs[0], bare: [...bare, ...ends] }
+  }, [colors, gap, back?.from, back?.to])
   useEffect(() => () => {
     parts.merged.forEach((m) => m.geo.dispose())
     parts.core.dispose()
@@ -315,18 +347,39 @@ function Buckle({ scale, color = '#2b2b30' }: { scale: number; color?: string })
   const plastic = beadMaterial('mate', color)
   const W = BAND.w * 2 + 2.5 * mm
   const T = BAND.t * 2 + 3 * mm
+  // each half sits on the ring, tangent to it, so the buckle follows the curve of the neck
+  const at = (x: number) => {
+    const a = Math.PI - (x * mm) / RING_R
+    return { position: [RING_R * Math.sin(a), -RING_R * Math.cos(a), 0] as [number, number, number], rotation: [0, 0, a - Math.PI] as [number, number, number] }
+  }
+  const F = BUCKLE.female
+  const M = BUCKLE.male
   return (
-    <group position={[0, RING_R, 0]}>
-      {/* female part with its two side windows */}
-      <RoundedBox args={[20 * mm, T, W]} radius={2.2 * mm} smoothness={3} position={[-9 * mm, 0, 0]} material={plastic} castShadow />
-      {/* male part: tongue with the release prongs */}
-      <RoundedBox args={[16 * mm, T * 0.82, W * 0.96]} radius={2 * mm} smoothness={3} position={[8 * mm, 0, 0]} material={plastic} castShadow />
-      {[-1, 1].map((sz) => (
-        <RoundedBox key={sz} args={[7 * mm, T * 0.86, 3.4 * mm]} radius={1.2 * mm} smoothness={2} position={[-3 * mm, 0, sz * (W / 2 - 1.2 * mm)]} material={plastic} />
-      ))}
-      <mesh position={[-9 * mm, T / 2 + 0.1 * mm, 0]} rotation={[-Math.PI / 2, 0, 0]} material={beadMaterial('plastica', '#3a3a40')}>
-        <planeGeometry args={[8 * mm, W * 0.55]} />
-      </mesh>
+    <group>
+      {/* female half: the body with its two side windows, ending in the bar the cord wraps */}
+      <group {...at(-F / 2 + 0.5)}>
+        <RoundedBox args={[(F - 3) * mm, T, W]} radius={2.2 * mm} smoothness={3} position={[1.5 * mm, 0, 0]} material={plastic} castShadow />
+        {[-1, 1].map((sz) => (
+          <RoundedBox key={sz} args={[6 * mm, T * 1.02, 2.6 * mm]} radius={1 * mm} smoothness={2} position={[5 * mm, 0, sz * (W / 2 - 1.2 * mm)]} material={beadMaterial('plastica', '#3a3a40')} />
+        ))}
+        <mesh position={[0, T / 2 + 0.1 * mm, 0]} rotation={[-Math.PI / 2, 0, 0]} material={beadMaterial('plastica', '#3a3a40')}>
+          <planeGeometry args={[7 * mm, W * 0.5]} />
+        </mesh>
+      </group>
+      <group {...at(-F + 2)}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={plastic} castShadow>
+          <cylinderGeometry args={[1.1 * mm, 1.1 * mm, W, 14]} />
+        </mesh>
+      </group>
+      {/* male half: the tongue that clicks in, then its own bar */}
+      <group {...at(M / 2 - 1)}>
+        <RoundedBox args={[(M - 4) * mm, T * 0.8, W * 0.94]} radius={2 * mm} smoothness={3} position={[-1 * mm, 0, 0]} material={plastic} castShadow />
+      </group>
+      <group {...at(M - 2)}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={plastic} castShadow>
+          <cylinderGeometry args={[1.1 * mm, 1.1 * mm, W, 14]} />
+        </mesh>
+      </group>
     </group>
   )
 }
@@ -336,7 +389,7 @@ export function Collar({ design, byId, animate = true, dijeSwing = 0, phone }: {
   const braid = design.style === 'trenzado'
   return (
     <group>
-      {braid ? <Braid colors={design.braid_colors.slice(0, 2)} gap={span} /> : <Thread color={design.braid_colors[0]} />}
+      {braid ? <Braid colors={design.braid_colors.slice(0, 2)} gap={span} back={buckleSpan(scale)} /> : <Thread color={design.braid_colors[0]} />}
       {braid && <Buckle scale={scale} />}
       {design.dije && <Dije color={design.dije_color} name={design.engraving} shape={design.dije_shape ?? 'hueso'} phone={phone ?? undefined} scale={scale} swing={dijeSwing} />}
       {slots.map((s) => {
