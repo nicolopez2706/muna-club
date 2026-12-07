@@ -1,0 +1,124 @@
+import type { CatalogItem, CollarDesign, SiteContent } from './types'
+
+export const BRAND = {
+  pink: '#FF87EB',
+  orange: '#F55A32',
+  blush: '#FFAAC3',
+  yellow: '#FFD719',
+  lime: '#D2D741',
+  blue: '#465AE1',
+  teal: '#6EC8BE',
+} as const
+
+export const DEFAULT_CONTENT: SiteContent = {
+  hero: {
+    kicker: 'Hecho a mano en Córdoba',
+    title: 'Collares con',
+    highlight: 'mucha onda',
+    subtitle:
+      'Elegí cada cuenta, cada color y cada pasante. Mirá el collar de tu mascota armarse en 3D y lo hacemos a mano, pieza por pieza.',
+    cta: 'Diseñar mi collar',
+  },
+  marquee: ['hecho a mano', 'colores que alegran', 'a medida', 'para perros y gatos', 'pieza por pieza', 'muna club'],
+  steps: [
+    { title: 'Creá tu cuenta', text: 'Registrate en un minuto y sumá a tus mascotas con su nombre, medida de cuello y personalidad.' },
+    { title: 'Diseñá en 3D', text: 'Elegí estilo, cuentas, pases y pasantes. El collar gira y se arma frente a vos en tiempo real.' },
+    { title: 'Lo hacemos a mano', text: 'Tu pedido le llega a Guada, lo confirma con vos por WhatsApp y empieza a tejerlo.' },
+  ],
+  about: {
+    title: 'Hola, somos Muna Club',
+    text:
+      'Muna Club nació del amor por los animales y por las cosas hechas con tiempo. Cada collar se arma a mano con cuentas elegidas una por una, pensando en la personalidad de cada mascota. Queremos que tu compañero lleve algo tan único como él.',
+    signature: 'Guada',
+  },
+  faq: [
+    { q: '¿Cómo mido el cuello de mi mascota?', a: 'Usá un centímetro de costura alrededor del cuello, dejando pasar dos dedos. Ese número es el que cargás en el perfil de tu mascota.' },
+    { q: '¿Cuánto tarda mi pedido?', a: 'Cada collar se hace a mano. Una vez confirmado, suele estar listo entre 5 y 10 días hábiles.' },
+    { q: '¿Hacen envíos?', a: 'Sí, coordinamos el envío o el retiro por WhatsApp cuando confirmamos tu pedido.' },
+    { q: '¿Puedo cambiar algo después de enviar el pedido?', a: 'Sí, hasta que empecemos a hacerlo. Escribinos y lo ajustamos juntos.' },
+  ],
+  contact: {
+    whatsapp: '5493513628273',
+    email: 'guadacevedo@gmail.com',
+    instagram: 'munaclub__',
+    city: 'Córdoba, Argentina',
+  },
+  pricing: { base_cuentas: 0, base_trenzado: 0, per_cm: 0, engraving: 0, currency: 'ARS', show_prices: false },
+  admins: ['guadacevedo@gmail.com'],
+}
+
+let n = 0
+const item = (p: Omit<CatalogItem, 'id' | 'active' | 'sort' | 'price'> & Partial<CatalogItem>): CatalogItem => ({
+  id: `seed-${++n}`,
+  active: true,
+  sort: n,
+  price: 0,
+  ...p,
+})
+
+/** Seed catalogue taken from the piece photos in the Muna Club Drive folder. Colours are approximations: adjust them in the admin panel. */
+export const DEFAULT_CATALOG: CatalogItem[] = [
+  item({ category: 'cuenta', name: 'Nacarada coral', color: '#FF7F6B', finish: 'nacarada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Nacarada verde agua', color: '#8FE3CF', finish: 'nacarada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Nacarada celeste', color: '#9AD3F0', finish: 'nacarada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Nacarada lila', color: '#C7A6F0', finish: 'nacarada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Nacarada naranja', color: '#FF9A3C', finish: 'nacarada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Mora bordó', color: '#8A1F45', finish: 'mora', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Mora violeta', color: '#7E4FD1', finish: 'mora', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Mora verde', color: '#3FAF5A', finish: 'mora', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Mora celeste', color: '#6EC8F0', finish: 'mora', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Tornasolada violeta', color: '#9B6BE8', finish: 'tornasolada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Tornasolada naranja', color: '#FF8A3D', finish: 'tornasolada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Tornasolada fucsia', color: '#FF3FA4', finish: 'tornasolada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Tornasolada rosa pastel', color: '#FFB8D2', finish: 'tornasolada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Interior metalizado verde', color: '#2FAF6A', finish: 'metalizada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Interior metalizado verde manzana', color: '#9BD34A', finish: 'metalizada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Interior metalizado azul', color: '#465AE1', finish: 'metalizada', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Dorada 14mm', color: '#E8B84A', finish: 'metal', size_mm: 14 }),
+  item({ category: 'cuenta', name: 'Plateada 14mm', color: '#D5D9E0', finish: 'metal', size_mm: 14 }),
+  item({ category: 'cuenta', name: 'Perla 12mm', color: '#F7F1E6', finish: 'perla', size_mm: 12 }),
+  item({ category: 'cuenta', name: 'Plástica blanca', color: '#FFFFFF', finish: 'plastica', size_mm: 10 }),
+  item({ category: 'cuenta', name: 'Plástica rosa', color: '#FF9CC4', finish: 'plastica', size_mm: 10 }),
+  item({ category: 'cuenta', name: 'Plástica celeste', color: '#8FD0F5', finish: 'plastica', size_mm: 10 }),
+  item({ category: 'cuenta', name: 'Plástica tonos rosas', color: '#FF87EB', color2: '#FFAAC3', finish: 'plastica', size_mm: 10 }),
+
+  item({ category: 'pase', name: 'Pase naranja', color: '#F55A32', finish: 'plastica' }),
+  item({ category: 'pase', name: 'Pase rojo', color: '#E0262E', finish: 'plastica' }),
+  item({ category: 'pase', name: 'Pase turquesa', color: '#2EC4C0', finish: 'plastica' }),
+  item({ category: 'pase', name: 'Pase blanco', color: '#FFFFFF', finish: 'plastica' }),
+  item({ category: 'pase', name: 'Pase translúcido azul', color: '#5C8DFF', finish: 'translucida' }),
+  item({ category: 'pase', name: 'Pase multicolor', color: '#FFD719', color2: '#FF87EB', finish: 'plastica' }),
+  item({ category: 'pase', name: 'Pase engomado verde manzana', color: '#A6D93B', finish: 'mate' }),
+  item({ category: 'pase', name: 'Pase engomado rosa', color: '#FF8FB8', finish: 'mate' }),
+  item({ category: 'pase', name: 'Pase engomado amarillo', color: '#FFD719', finish: 'mate' }),
+
+  item({ category: 'pasante', name: 'Pasante ancho estrella', color: '#FFD719', shape: 'estrella' }),
+  item({ category: 'pasante', name: 'Pasante ancho corazón', color: '#FF3F7F', shape: 'corazon' }),
+  item({ category: 'pasante', name: 'Pasante ancho flor', color: '#FF87EB', color2: '#FFD719', shape: 'flor' }),
+  item({ category: 'pasante', name: 'Pasante infantil variado', color: '#6EC8BE', color2: '#F55A32', shape: 'variado' }),
+]
+
+export const DEFAULT_DESIGN: CollarDesign = {
+  style: 'cuentas',
+  neck_cm: 30,
+  pattern: ['seed-1', 'seed-27', 'seed-3', 'seed-24'],
+  braid_colors: ['#FF87EB', '#FFD719', '#465AE1'],
+  feature_ids: ['seed-35'],
+  engraving: '',
+  notes: '',
+}
+
+export const BRAID_COLORS = [
+  { name: 'Rosa chicle', hex: '#FF87EB' },
+  { name: 'Naranja', hex: '#F55A32' },
+  { name: 'Rosa', hex: '#FFAAC3' },
+  { name: 'Amarillo', hex: '#FFD719' },
+  { name: 'Lima', hex: '#D2D741' },
+  { name: 'Azul', hex: '#465AE1' },
+  { name: 'Verde agua', hex: '#6EC8BE' },
+  { name: 'Blanco', hex: '#FFFFFF' },
+  { name: 'Negro', hex: '#222222' },
+  { name: 'Lila', hex: '#B79CF2' },
+]
+
+export const PERSONALITY_TAGS = ['juguetón', 'dormilón', 'mimoso', 'aventurero', 'tranqui', 'curioso', 'glotón', 'tímido', 'sociable', 'guardián']
