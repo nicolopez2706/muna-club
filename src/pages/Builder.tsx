@@ -48,7 +48,7 @@ function PieceButton({ item, onClick, count, selected }: { item: CatalogItem; on
       onClick={onClick}
       className={`relative flex flex-col items-center gap-2 rounded-2xl border-2 p-3 text-center transition ${selected ? 'border-ink bg-yellow' : 'border-ink/10 bg-white hover:border-ink/50'}`}
     >
-      <Swatch item={item} size={46} />
+      <Swatch item={item} size={60} />
       <span className="text-xs leading-tight font-semibold">{item.name.replace(/^(Pase|Pasante) /, '')}</span>
       {!!count && <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-pink text-xs font-bold ring-2 ring-ink">{count}</span>}
     </motion.button>
@@ -89,7 +89,7 @@ export default function Builder() {
   function choosePet(p: Pet) {
     setPet(p.id)
     if (p.neck_cm) set({ neck_cm: p.neck_cm })
-    if (p.favorite_color && design.style === 'trenzado') set({ braid_colors: [p.favorite_color, ...design.braid_colors.slice(1)] })
+    if (p.favorite_color && design.style === 'trenzado') set({ braid_colors: [p.favorite_color, ...design.braid_colors.slice(1, 2)] })
   }
 
   function surprise() {
@@ -294,7 +294,7 @@ export default function Builder() {
                               className="group relative"
                               title={`Quitar ${it.name}`}
                             >
-                              <Swatch item={it} size={40} />
+                              <Swatch item={it} size={60} />
                               <span className="absolute -top-1 -right-1 hidden size-5 place-items-center rounded-full bg-orange text-xs font-bold text-white group-hover:grid">×</span>
                             </motion.button>
                           )
@@ -326,9 +326,9 @@ export default function Builder() {
               {current.key === 'pattern' && design.style === 'trenzado' && (
                 <>
                   <StepTitle kicker="Paso 4" title="Colores del trenzado">
-                    Elegí tres hilos. Podés repetir colores.
+                    Elegí dos hilos, uno para cada lado del tejido. Si repetís el color, sale de un solo color.
                   </StepTitle>
-                  {[0, 1, 2].map((slot) => (
+                  {[0, 1].map((slot) => (
                     <div key={slot}>
                       <span className="label">Hilo {slot + 1}</span>
                       <div className="flex flex-wrap gap-2">
@@ -337,12 +337,13 @@ export default function Builder() {
                             key={c.hex}
                             title={c.name}
                             onClick={() => {
-                              const next = [...design.braid_colors]
+                              const next = design.braid_colors.slice(0, 2)
+                              while (next.length < 2) next.push(next[0] ?? c.hex)
                               next[slot] = c.hex
                               set({ braid_colors: next })
                             }}
                             className={`size-11 rounded-full ring-2 transition ${design.braid_colors[slot] === c.hex ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
-                            style={{ background: c.hex }}
+                            style={{ background: `repeating-linear-gradient(55deg, rgba(255,255,255,.22) 0 2px, transparent 2px 5px), repeating-linear-gradient(-55deg, rgba(0,0,0,.18) 0 2px, transparent 2px 5px), radial-gradient(circle at 35% 30%, color-mix(in srgb, ${c.hex} 75%, white), ${c.hex} 55%, color-mix(in srgb, ${c.hex} 70%, black))` }}
                             aria-label={c.name}
                           />
                         ))}
@@ -419,7 +420,7 @@ export default function Builder() {
                         k="Hilos"
                         v={
                           <span className="flex gap-1">
-                            {design.braid_colors.map((c, i) => (
+                            {design.braid_colors.slice(0, 2).map((c, i) => (
                               <span key={i} className="size-6 rounded-full ring-2 ring-ink/20" style={{ background: c }} />
                             ))}
                           </span>

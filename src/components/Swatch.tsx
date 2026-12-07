@@ -1,4 +1,52 @@
+import { useEffect, useState } from 'react'
 import type { CatalogItem } from '../lib/types'
+
+type Thumbs = typeof import('../three/thumbs')
+let thumbs: Thumbs | null = null
+let loading: Promise<Thumbs> | null = null
+const queue: (() => void)[] = []
+let draining = false
+function drain() {
+  if (draining) return
+  draining = true
+  const step = () => {
+    const job = queue.shift()
+    if (!job) {
+      draining = false
+      return
+    }
+    job()
+    setTimeout(step, 0)
+  }
+  step()
+}
+
+/** A rendered picture of the real 3D piece; null while it is being made. */
+function usePieceImage(item: CatalogItem) {
+  const [url, setUrl] = useState<string | null>(() => thumbs?.cachedPieceImage(item) ?? null)
+  useEffect(() => {
+    if (item.image_url) return
+    let alive = true
+    loading ??= import('../three/thumbs').then((m) => (thumbs = m))
+    loading.then((m) => {
+      const hit = m.cachedPieceImage(item)
+      if (hit) return alive && setUrl(hit)
+      queue.push(() => {
+        if (!alive) return
+        try {
+          setUrl(m.pieceImage(item))
+        } catch {
+          /* no WebGL: keep the drawn swatch */
+        }
+      })
+      drain()
+    })
+    return () => {
+      alive = false
+    }
+  }, [item])
+  return url
+}
 
 const finishLabel: Record<string, string> = {
   nacarada: 'Nacarada',
@@ -15,6 +63,10 @@ export const finishName = (f?: string | null) => (f ? finishLabel[f] ?? f : '')
 
 /** CSS preview of a piece: uses the photo if there is one, otherwise a shaded ball in its colour. */
 export default function Swatch({ item, size = 44 }: { item: CatalogItem; size?: number }) {
+  const render = usePieceImage(item)
+  if (render && !item.image_url) {
+    return <img src={render} alt="" width={size} height={size} className={`shrink-0 ${item.category === 'cuenta' ? 'rounded-full' : 'rounded-xl'}`} style={{ width: size, height: size }} />
+  }
   if (item.image_url) {
     return <img src={item.image_url} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-full object-cover ring-2 ring-ink/10" style={{ width: size, height: size }} />
   }

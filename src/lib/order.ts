@@ -40,7 +40,7 @@ export function summarize(design: CollarDesign, byId: Record<string, CatalogItem
   lines.push('')
   lines.push(`📿 *Estilo:* ${design.style === 'trenzado' ? 'Trenzado' : 'Cuentas'}`)
   lines.push(`📏 *Cuello:* ${design.neck_cm} cm`)
-  if (design.style === 'trenzado') lines.push(`🎨 *Colores del trenzado:* ${design.braid_colors.join(', ')}`)
+  if (design.style === 'trenzado') lines.push(`🎨 *Colores del trenzado:* ${design.braid_colors.slice(0, 2).join(', ')}`)
   else {
     const pat = design.pattern.map((id) => byId[id]?.name).filter(Boolean)
     if (pat.length) lines.push(`🔁 *Secuencia:* ${pat.join(' → ')}`)

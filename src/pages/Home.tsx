@@ -34,7 +34,7 @@ function randomDesign(items: CatalogItem[]): CollarDesign {
     ...DEFAULT_DESIGN,
     style: braided ? 'trenzado' : 'cuentas',
     pattern,
-    braid_colors: [pick(BRAID_COLORS).hex, pick(BRAID_COLORS).hex, pick(BRAID_COLORS).hex],
+    braid_colors: [pick(BRAID_COLORS).hex, pick(BRAID_COLORS).hex],
     feature_ids: pasantes.length ? Array.from({ length: 1 + Math.floor(Math.random() * 2) }, () => pick(pasantes).id) : [],
   }
 }

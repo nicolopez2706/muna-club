@@ -102,7 +102,7 @@ export const DEFAULT_DESIGN: CollarDesign = {
   style: 'cuentas',
   neck_cm: 30,
   pattern: ['seed-1', 'seed-27', 'seed-3', 'seed-24'],
-  braid_colors: ['#FF87EB', '#FFD719', '#465AE1'],
+  braid_colors: ['#FF87EB', '#FFD719'],
   feature_ids: ['seed-35'],
   engraving: '',
   notes: '',

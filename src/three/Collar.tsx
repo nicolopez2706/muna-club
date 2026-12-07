@@ -245,7 +245,7 @@ export function Collar({ design, byId, animate = true }: { design: CollarDesign;
   const { slots, scale } = useMemo(() => layoutCollar(design, byId), [design, byId])
   return (
     <group>
-      {design.style === 'trenzado' ? <Braid colors={design.braid_colors} /> : <Thread />}
+      {design.style === 'trenzado' ? <Braid colors={design.braid_colors.slice(0, 2)} /> : <Thread />}
       <Clasp />
       {slots.map((s) => {
         const pos = new THREE.Vector3(RING_R * Math.sin(s.angle), -RING_R * Math.cos(s.angle), 0)
