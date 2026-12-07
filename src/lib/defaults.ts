@@ -92,10 +92,10 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
   item({ category: 'pase', name: 'Pase engomado rosa', color: '#FF8FB8', finish: 'mate' }),
   item({ category: 'pase', name: 'Pase engomado amarillo', color: '#FFD719', finish: 'mate' }),
 
-  item({ category: 'pasante', name: 'Pasante ancho estrella', color: '#FFD719', shape: 'estrella' }),
-  item({ category: 'pasante', name: 'Pasante ancho corazón', color: '#FF3F7F', shape: 'corazon' }),
-  item({ category: 'pasante', name: 'Pasante ancho flor', color: '#FF87EB', color2: '#FFD719', shape: 'flor' }),
-  item({ category: 'pasante', name: 'Pasante infantil variado', color: '#6EC8BE', color2: '#F55A32', shape: 'variado' }),
+  item({ category: 'pasante', name: 'Pasante ancho estrella', color: '#FFE97A', shape: 'estrella' }),
+  item({ category: 'pasante', name: 'Pasante ancho corazón', color: '#F7A9D4', shape: 'corazon' }),
+  item({ category: 'pasante', name: 'Pasante ancho flor', color: '#F9B3D1', shape: 'flor' }),
+  item({ category: 'pasante', name: 'Pasante infantil variado', color: '#9ED9D2', shape: 'variado' }),
 ]
 
 export const DEFAULT_DESIGN: CollarDesign = {

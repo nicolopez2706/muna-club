@@ -20,7 +20,8 @@ export function beadMaterial(finish: Finish | 'acrilico' | 'resina' | null | und
       m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 1, sheenColor: new THREE.Color('#fff1dc'), sheenRoughness: 0.3, iridescence: 0.7, iridescenceIOR: 1.45, iridescenceThicknessRange: [250, 650] })
       break
     case 'tornasolada':
-      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.12, metalness: 0.25, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 820] })
+      // clear coloured plastic with a rainbow (AB) coating
+      m = new THREE.MeshPhysicalMaterial({ ...base, color: c.clone().lerp(new THREE.Color('#ffffff'), 0.25), roughness: 0.05, transmission: 0.92, thickness: 0.5, ior: 1.5, attenuationColor: c, attenuationDistance: 0.5, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [200, 800], specularIntensity: 1 })
       break
     case 'metal':
       m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.16, metalness: 1, clearcoat: 0.6 })
@@ -85,6 +86,27 @@ export function sphereGeo(color2?: string | null, color?: string) {
   const key = `sphere|${color}|${color2}`
   if (!geoCache.has(key)) {
     const g = new THREE.SphereGeometry(0.5, 40, 28)
+    geoCache.set(key, color2 && color ? paintTwoTone(g, color, color2) : g)
+  }
+  return geoCache.get(key)!
+}
+
+/** round bead with a real hole along y, so the cord visibly goes through it */
+export function holedBeadGeo(color2?: string | null, color?: string) {
+  const key = `holed|${color}|${color2}`
+  if (!geoCache.has(key)) {
+    const R = 0.5
+    const b = 0.18 // hole radius
+    const y0 = Math.sqrt(R * R - (b + 0.05) ** 2)
+    const t0 = Math.asin(y0 / R)
+    const prof: THREE.Vector2[] = []
+    for (let i = 0; i <= 32; i++) {
+      const t = -t0 + (i / 32) * t0 * 2
+      prof.push(new THREE.Vector2(Math.cos(t) * R, Math.sin(t) * R))
+    }
+    // soft rim, then the bore back down
+    prof.push(new THREE.Vector2(b + 0.02, y0 + 0.01), new THREE.Vector2(b, y0 - 0.03), new THREE.Vector2(b, -y0 + 0.03), new THREE.Vector2(b + 0.02, -y0 - 0.01), prof[0].clone())
+    const g = new THREE.LatheGeometry(prof, 40)
     geoCache.set(key, color2 && color ? paintTwoTone(g, color, color2) : g)
   }
   return geoCache.get(key)!

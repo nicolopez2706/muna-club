@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { CatalogItem } from '../lib/types'
-import { beadMaterial, metalCore, moraGeo, motifGeo, paseGeo, sphereGeo } from './materials'
+import { pieceModel } from './pieces'
 
 const SIZE = 192
 let ctx: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; holder: THREE.Group } | null = null
@@ -41,53 +41,17 @@ function setup() {
 }
 
 function build(item: CatalogItem): THREE.Object3D {
+  const model = pieceModel(item)
   const g = new THREE.Group()
-  if (item.category === 'pasante') {
-    const m = new THREE.Mesh(motifGeo(item.shape), beadMaterial('acrilico', item.color))
-    m.scale.setScalar(1.75)
-    m.rotation.set(-0.25, 0.35, 0)
-    g.add(m)
-    if (item.color2 && item.shape === 'flor') {
-      const c = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), beadMaterial('acrilico', item.color2))
-      c.scale.set(1, 1, 0.55)
-      c.position.z = 0.17
-      m.add(c)
-    }
-    return g
-  }
-  if (item.category === 'pase') {
-    const m = new THREE.Mesh(paseGeo(item.color2, item.color), beadMaterial(item.finish ?? 'plastica', item.color, !!item.color2))
-    m.scale.setScalar(1.7)
-    m.rotation.set(0.55, 0.45, 0)
-    g.add(m)
-    return g
-  }
-  const s = 1.55
-  if (item.finish === 'mora') {
-    g.add(new THREE.Mesh(moraGeo(), beadMaterial('mora', item.color)))
-    g.scale.setScalar(s * 1.05)
-  } else if (item.finish === 'metalizada') {
-    const core = new THREE.Mesh(sphereGeo(), metalCore(item.color))
-    core.scale.setScalar(0.62)
-    g.add(core, new THREE.Mesh(sphereGeo(), beadMaterial('metalizada', item.color)))
-    g.scale.setScalar(s)
-  } else {
-    g.add(new THREE.Mesh(sphereGeo(item.color2, item.color), beadMaterial(item.finish ?? 'plastica', item.color, !!item.color2)))
-    g.scale.setScalar(s)
-  }
-  // a hint of the hole, like a real bead seen slightly from the side
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.075, 24), new THREE.MeshBasicMaterial({ color: '#2b1838', transparent: true, opacity: 0.55 }))
-  hole.position.set(0.5, 0, 0)
-  hole.rotation.y = Math.PI / 2
-  const tilt = new THREE.Group()
-  tilt.add(...g.children, hole)
-  tilt.rotation.set(0.15, -0.6, 0)
-  g.add(tilt)
+  for (const p of model.parts) g.add(new THREE.Mesh(p.geo, p.mat))
+  // seen a little from the side, like the shop photos, so the hole and the shape both read
+  g.scale.setScalar(1.75 / model.size)
+  g.rotation.set(0.35, item.category === 'pasante' && item.shape !== 'flor' && item.shape !== 'variado' ? -0.35 : -0.85, 0)
   return g
 }
 
 const cache = new Map<string, string>()
-const keyOf = (i: CatalogItem) => [i.category, i.finish, i.color, i.color2, i.shape].join('|')
+const keyOf = (i: CatalogItem) => [i.category, i.finish, i.color, i.color2, i.shape, i.size_mm].join('|')
 
 export function pieceImage(item: CatalogItem): string {
   const key = keyOf(item)
@@ -96,7 +60,7 @@ export function pieceImage(item: CatalogItem): string {
   const { renderer, scene, camera, holder } = setup()
   holder.clear()
   // only glass needs something behind it to refract; everything else stays transparent
-  scene.getObjectByName('card')!.visible = item.finish === 'translucida' || item.finish === 'metalizada'
+  scene.getObjectByName('card')!.visible = item.finish === 'translucida' || item.finish === 'metalizada' || item.finish === 'tornasolada'
   holder.add(build(item))
   renderer.render(scene, camera)
   const url = renderer.domElement.toDataURL('image/png')

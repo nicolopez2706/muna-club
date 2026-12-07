@@ -97,6 +97,8 @@ export default function CollarStage({ design, byId, focus = 'all', spin = false,
         <directionalLight position={[-4, -2, 2]} intensity={0.5} color={BRAND.pink} />
         <Suspense fallback={null}>
           <Environment resolution={256}>
+            {/* a soft light room, so polished metal reflects something instead of black */}
+            <color attach="background" args={['#b9adb3']} />
             <Lightformer intensity={2.5} position={[0, 4, 3]} scale={[8, 2, 1]} color="#ffffff" />
             <Lightformer intensity={1.6} position={[-5, 0, 2]} scale={[2, 6, 1]} color={BRAND.pink} />
             <Lightformer intensity={1.4} position={[5, 1, 1]} scale={[2, 6, 1]} color={BRAND.teal} />

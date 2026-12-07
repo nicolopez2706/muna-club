@@ -31,7 +31,7 @@ function randomDesign(items: CatalogItem[]): CollarDesign {
   const braided = Math.random() < 0.55
   const n = 6 + Math.floor(Math.random() * 5)
   const pattern = Array.from({ length: n }, (_, i) => (i % 3 === 1 ? pick(pases) : pick(cuentas))).filter(Boolean).map((i) => i.id)
-  const dije = braided && Math.random() < 0.6
+  const dije = braided
   return {
     ...DEFAULT_DESIGN,
     style: braided ? 'trenzado' : 'cuentas',
@@ -59,7 +59,8 @@ function Hero() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
   const y = useTransform(scrollYProgress, [0, 1], [0, 160])
   const rotate = useTransform(scrollYProgress, [0, 1], [0, -8])
-  const [design, setDesign] = useState<CollarDesign>(DEFAULT_DESIGN)
+  // first thing you see: the signature braided collar with its name tag dropping in
+  const [design, setDesign] = useState<CollarDesign>({ ...DEFAULT_DESIGN, style: 'trenzado', braid_colors: ['#D9141E', '#D9141E'], dije: true, dije_color: '#FF87EB', engraving: 'MUNA' })
   const desktop = useMediaQuery('(min-width: 768px)')
   useEffect(() => {
     if (!catalog.length) return
@@ -204,10 +205,12 @@ function Pieces() {
   const items = catalog.filter((i) => i.active && i.category === tab)
   const preview = useMemo<CollarDesign>(() => {
     const it = hover ?? items[0]
-    if (!it) return DEFAULT_DESIGN
-    if (it.category === 'pasante') return { ...DEFAULT_DESIGN, feature_ids: [it.id, it.id, it.id] }
-    if (it.category === 'pase') return { ...DEFAULT_DESIGN, pattern: ['seed-19', it.id], feature_ids: [] }
-    return { ...DEFAULT_DESIGN, pattern: [it.id], feature_ids: [] }
+    // shown on a full braided collar, so the piece reads in context
+    const base: CollarDesign = { ...DEFAULT_DESIGN, style: 'trenzado', braid_colors: ['#E8178A', '#F7B6CF'], feature_ids: [] }
+    if (!it) return base
+    if (it.category === 'pasante') return { ...base, pattern: ['seed-1', 'seed-3', 'seed-1', 'seed-3'], feature_ids: [it.id, it.id, it.id] }
+    if (it.category === 'pase') return { ...base, pattern: Array.from({ length: 9 }, (_, i) => (i % 2 ? 'seed-1' : it.id)) }
+    return { ...base, pattern: Array.from({ length: 8 }, () => it.id) }
   }, [hover, items])
 
   return (

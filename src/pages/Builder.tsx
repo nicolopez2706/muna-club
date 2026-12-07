@@ -3,20 +3,21 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Modal from '../components/Modal'
 import PetAvatar from '../components/PetAvatar'
+import PatternTray from '../components/PatternTray'
 import PetForm, { speciesEmoji } from '../components/PetForm'
 import Swatch, { finishName } from '../components/Swatch'
 import { toast } from '../components/Toast'
-import { auth as authApi, orders, pets as petsApi } from '../lib/api'
-import { petSlug } from '../lib/breeds'
+import { auth as authApi, orders, pets as petsApi, uploadImage } from '../lib/api'
 import { BRAID_COLORS, DIJE_COLORS } from '../lib/defaults'
 import { MAX_BEADS, dijeAvailable, estimate, priceOf, styleName, money, pieceCounts, summarize } from '../lib/order'
 import type { CatalogItem, Pet } from '../lib/types'
+import { surprisePattern } from '../lib/surprise'
 import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
 import type { Focus } from '../three/CollarStage'
 
 const CollarStage = lazy(() => import('../three/CollarStage'))
-const PetStage = lazy(() => import('../three/pets/PetStage'))
+const TryOn = lazy(() => import('../three/TryOn'))
 
 const STEPS: { key: string; label: string; focus: Focus }[] = [
   { key: 'pet', label: 'Mascota', focus: 'all' },
@@ -83,8 +84,33 @@ export default function Builder() {
   }, [user])
 
   const pet = myPets.find((p) => p.id === petId) ?? null
-  const breed = pet ? petSlug(pet) : null
   const [view, setView] = useState<'collar' | 'pet'>('collar')
+  const [localPhoto, setLocalPhoto] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const photo = pet?.photo_url ?? localPhoto
+  const onPhoto = async (f: File | undefined) => {
+    if (!f) return
+    setUploading(true)
+    try {
+      const { shrinkPhoto } = await import('../three/TryOn')
+      const small = await shrinkPhoto(f)
+      if (pet && user) {
+        const url = await uploadImage(small, 'pets')
+        const saved = await petsApi.save({ ...pet, photo_url: url })
+        setMyPets((ps) => ps.map((p) => (p.id === saved.id ? saved : p)))
+      } else {
+        setLocalPhoto(await new Promise<string>((res) => {
+          const r = new FileReader()
+          r.onload = () => res(r.result as string)
+          r.readAsDataURL(small)
+        }))
+      }
+    } catch (e) {
+      toast((e as Error).message || 'No pudimos cargar la foto')
+    } finally {
+      setUploading(false)
+    }
+  }
   const petName = pet?.name ?? 'tu mascota'
   const active = catalog.filter((i) => i.active)
   const beads = active.filter((i) => i.category === 'cuenta' || i.category === 'pase')
@@ -107,9 +133,7 @@ export default function Builder() {
   }
 
   function surprise() {
-    const pool = beads
-    const pick = () => pool[Math.floor(Math.random() * pool.length)].id
-    set({ pattern: Array.from({ length: 6 + Math.floor(Math.random() * 5) }, pick) })
+    set({ pattern: surprisePattern(catalog, design.braid_colors[0] ?? '#ffffff', MAX_PATTERN) })
   }
 
   async function send() {
@@ -150,26 +174,42 @@ export default function Builder() {
       {/* 3D stage */}
       <div className="sticky top-[64px] z-10 h-[42vh] overflow-hidden border-b-2 border-ink stage-bg lg:top-[72px] lg:h-[calc(100vh-72px)] lg:border-r-2 lg:border-b-0">
         <Suspense fallback={null}>
-          {view === 'pet' && breed ? (
-            <PetStage className="relative size-full cursor-grab active:cursor-grabbing" slug={breed} design={design} byId={catalogById} phone={phoneDraft ?? user?.phone} />
+          {view === 'pet' && photo ? (
+            <TryOn className="relative size-full" photo={photo} design={design} byId={catalogById} phone={phoneDraft ?? user?.phone} storageKey={pet?.id ?? 'local'} />
+          ) : view === 'pet' ? (
+            <div className="grid size-full place-items-center p-6 text-center">
+              <label className="flex max-w-xs cursor-pointer flex-col items-center gap-3 rounded-[28px] border-2 border-dashed border-ink/40 bg-white/70 px-6 py-8 backdrop-blur transition hover:border-pink">
+                <span className="text-4xl">📸</span>
+                <span className="font-display text-lg">Subí una foto de {petName}</span>
+                <span className="text-sm text-ink/60">De frente, con el cuello a la vista. Te mostramos el collar puesto y lo acomodás con el dedo.</span>
+                <span className="btn-primary mt-1 px-5 py-2 text-sm">{uploading ? 'Cargando…' : 'Elegir foto'}</span>
+                <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => onPhoto(e.target.files?.[0])} />
+              </label>
+            </div>
           ) : (
             <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} phone={phoneDraft ?? user?.phone} focus={current.focus} spin={current.key === 'review'} confetti={current.key === 'review'} />
           )}
         </Suspense>
-        {breed && (
-          <div className="absolute top-3 right-3 flex rounded-full border-2 border-ink bg-white/90 p-1 text-sm font-bold backdrop-blur md:top-5 md:right-5">
+        {(
+          <div className="absolute top-14 left-3 z-10 flex rounded-full md:top-[68px] md:left-5 lg:top-5 lg:right-5 lg:left-auto border-2 border-ink bg-white/90 p-1 text-sm font-bold backdrop-blur md:top-5 md:right-5">
             {(['collar', 'pet'] as const).map((v) => (
               <button key={v} onClick={() => setView(v)} className={`relative rounded-full px-3 py-1 transition ${view === v ? 'text-ink' : 'text-ink/50'}`}>
                 {view === v && <motion.span layoutId="stageview" className="absolute inset-0 rounded-full bg-yellow" />}
-                <span className="relative">{v === 'collar' ? 'Collar' : `Puesto en ${pet?.name}`}</span>
+                <span className="relative">{v === 'collar' ? 'Collar' : pet ? `Puesto en ${pet.name}` : 'En tu mascota'}</span>
               </button>
             ))}
           </div>
         )}
-        <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full border-2 border-ink bg-white/90 px-3 py-1.5 font-display text-sm backdrop-blur md:top-5 md:left-5 md:text-base">
+        <div className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full border-2 border-ink bg-white/90 px-3 py-1.5 font-display text-sm backdrop-blur md:top-5 md:left-5 md:text-base">
           {pet ? speciesEmoji(pet.species) : '✨'} El collar de {petName}
         </div>
-        <div className="absolute right-3 bottom-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white md:right-5 md:bottom-5">
+        {view === 'pet' && photo && (
+          <label className="absolute top-[100px] left-3 z-10 cursor-pointer rounded-full bg-white/90 px-3 py-1 text-xs font-bold backdrop-blur md:top-[116px] md:left-5 lg:top-[68px] lg:right-5 lg:left-auto">
+            {uploading ? 'Cargando…' : 'Cambiar foto'}
+            <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => onPhoto(e.target.files?.[0])} />
+          </label>
+        )}
+        <div className={`absolute right-3 bottom-3 rounded-full bg-ink/80 ${view === 'pet' ? 'hidden' : ''} px-3 py-1 text-xs font-semibold text-white md:right-5 md:bottom-5`}>
           {design.neck_cm} cm · {pieces.reduce((s, p) => s + p.qty, 0)} piezas
         </div>
       </div>
@@ -341,30 +381,8 @@ export default function Builder() {
                         )}
                       </div>
                     </div>
-                    <div className="mt-3 flex min-h-16 flex-wrap items-center gap-2">
-                      <AnimatePresence>
-                        {design.pattern.map((id, i) => {
-                          const it = catalogById[id]
-                          if (!it) return null
-                          return (
-                            <motion.button
-                              layout
-                              key={`${id}-${i}`}
-                              initial={{ scale: 0 }}
-                              animate={{ scale: 1 }}
-                              exit={{ scale: 0 }}
-                              onClick={() => set({ pattern: design.pattern.filter((_, j) => j !== i) })}
-                              className="group relative"
-                              title={`Quitar ${it.name}`}
-                            >
-                              <Swatch item={it} size={60} />
-                              <span className="absolute -top-1 -right-1 hidden size-5 place-items-center rounded-full bg-orange text-xs font-bold text-white group-hover:grid">×</span>
-                            </motion.button>
-                          )
-                        })}
-                      </AnimatePresence>
-                      {design.pattern.length === 0 && <span className="text-sm text-ink/40">Todavía vacía: elegí piezas abajo 👇</span>}
-                    </div>
+                    <PatternTray pattern={design.pattern} byId={catalogById} onChange={(pattern) => set({ pattern })} />
+                    {design.pattern.length > 1 && <p className="mt-2 text-xs text-ink/50">Arrastrá una mostacilla para cambiarla de lugar. Tocala para sacarla.</p>}
                   </div>
                   <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                     {finishes.map((f) => (
