@@ -4,11 +4,13 @@ import { Link } from 'react-router-dom'
 import Blobs from '../components/Blobs'
 import Marquee from '../components/Marquee'
 import Swatch, { finishName } from '../components/Swatch'
+import { useInView } from '../components/useInView'
 import { BRAID_COLORS, DEFAULT_DESIGN } from '../lib/defaults'
 import type { CatalogCategory, CatalogItem, CollarDesign } from '../lib/types'
 import { useApp } from '../store/app'
 
 const CollarStage = lazy(() => import('../three/CollarStage'))
+const PetStage = lazy(() => import('../three/PetStage'))
 
 export function useMediaQuery(q: string) {
   const [m, setM] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
@@ -106,6 +108,50 @@ function Hero() {
           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.1, type: 'spring' }} className="absolute right-2 bottom-4 hidden rotate-6 rounded-2xl border-2 border-ink bg-teal px-3 py-2 font-display text-sm sm:block">
             arrastralo y giralo ↺
           </motion.div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+
+const PETS = [
+  { kind: 'shiba', label: 'Perro chico o mediano' },
+  { kind: 'husky', label: 'Perro grande' },
+  { kind: 'cat', label: 'Gato' },
+] as const
+
+function TryOn() {
+  const { catalog, catalogById } = useApp()
+  const [kind, setKind] = useState<(typeof PETS)[number]['kind']>('shiba')
+  const [design, setDesign] = useState<CollarDesign>(DEFAULT_DESIGN)
+  const [ref, seen] = useInView<HTMLDivElement>()
+  return (
+    <section className="relative overflow-hidden bg-gradient-to-b from-cream via-blush/40 to-cream py-20">
+      <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 md:grid-cols-[1fr_1.4fr] md:px-8">
+        <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
+          <h2 className="h-display text-5xl font-bold md:text-7xl">
+            Mirá cómo le <span className="text-orange">queda</span>
+          </h2>
+          <p className="mt-4 max-w-md text-lg text-ink/70">En el diseñador ves el collar puesto en tu mascota, moviéndose con ella. Probá acá con nuestros modelos.</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {PETS.map((p) => (
+              <button key={p.kind} className="chip" data-on={kind === p.kind} onClick={() => setKind(p.kind)}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <button onClick={() => setDesign(randomDesign(catalog))} className="btn btn-yellow mt-6">
+            🎲 Probar otro collar
+          </button>
+        </motion.div>
+        <div ref={ref} className="relative -mx-4 h-[420px] md:mx-0 md:h-[560px]">
+          <div className="absolute inset-x-[15%] bottom-[10%] h-1/2 rounded-full bg-yellow/50 blur-3xl" />
+          {seen && (
+            <Suspense fallback={<StageFallback />}>
+              <PetStage key={kind} className="relative size-full cursor-grab active:cursor-grabbing" kind={kind} design={design} byId={catalogById} mood={['idle', 'walk', 'happy', 'walk', 'eat']} stroll />
+            </Suspense>
+          )}
         </div>
       </div>
     </section>
@@ -293,6 +339,7 @@ export default function Home() {
       <Hero />
       <Marquee items={marquee} className="-rotate-1 bg-yellow" />
       <Steps />
+      <TryOn />
       <Pieces />
       <About />
       <Faq />

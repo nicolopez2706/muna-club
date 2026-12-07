@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { pets, uploadImage } from '../lib/api'
 import { BRAND, PERSONALITY_TAGS } from '../lib/defaults'
 import type { Pet, PetSize, Species } from '../lib/types'
+import PetAvatar from './PetAvatar'
 import { toast } from './Toast'
 
 const SPECIES: { v: Species; label: string; emoji: string }[] = [
@@ -53,8 +54,8 @@ export default function PetForm({ initial, onSaved, onCancel }: { initial?: Part
   return (
     <form onSubmit={submit} className="space-y-6">
       <div className="flex items-center gap-4">
-        <label className="group relative grid size-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-dashed border-ink/30 bg-blush/40 text-4xl transition hover:border-ink">
-          {p.photo_url ? <img src={p.photo_url} alt="" className="size-full object-cover" /> : speciesEmoji(p.species)}
+        <label className="group relative grid size-28 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-dashed border-ink/30 bg-blush/40 text-4xl transition hover:border-ink">
+          <PetAvatar pet={p} className="absolute inset-0" />
           <span className="absolute inset-x-0 bottom-0 bg-ink/70 py-0.5 text-center text-[10px] font-bold text-white opacity-0 transition group-hover:opacity-100">FOTO</span>
           <input type="file" accept="image/*" className="hidden" onChange={(e) => onPhoto(e.target.files?.[0])} />
         </label>

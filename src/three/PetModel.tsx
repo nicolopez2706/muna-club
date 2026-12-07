@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei'
 import { createPortal, useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { CatalogItem, CollarDesign, PetSize, Species } from '../lib/types'
@@ -48,9 +48,11 @@ export interface PetModelProps {
   height?: number
   /** walk back and forth instead of standing in place */
   stroll?: boolean
+  /** called once with the head position in world space (used to frame portraits) */
+  onHead?: (p: THREE.Vector3) => void
 }
 
-export function PetModel({ kind, design, byId, mood = 'idle', height = 2, stroll = false }: PetModelProps) {
+export function PetModel({ kind, design, byId, mood = 'idle', height = 2, stroll = false, onHead }: PetModelProps) {
   const { scene, animations } = useGLTF(FILES[kind])
   const model = useMemo(() => {
     const c = cloneSkinned(scene)
@@ -135,6 +137,13 @@ export function PetModel({ kind, design, byId, mood = 'idle', height = 2, stroll
     // world radius we want = rig.radius * height ; the bone world scale is in model units before our normalising scale
     return (rig.radius * height) / RING_R / (ws.x * scale)
   }, [bone, model, rig.radius, height, scale])
+
+  useLayoutEffect(() => {
+    if (!onHead || !root.current) return
+    root.current.updateWorldMatrix(true, true)
+    const head = model.getObjectByName('Head') ?? bone
+    if (head) onHead(head.getWorldPosition(new THREE.Vector3()))
+  }, [model, bone, onHead, scale])
 
   return (
     <group ref={root}>

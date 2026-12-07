@@ -2,7 +2,8 @@ import { motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Modal from '../components/Modal'
-import PetForm, { speciesEmoji } from '../components/PetForm'
+import PetAvatar from '../components/PetAvatar'
+import PetForm from '../components/PetForm'
 import { toast } from '../components/Toast'
 import { auth, orders as ordersApi, pets as petsApi } from '../lib/api'
 import type { Order, OrderStatus, Pet } from '../lib/types'
@@ -92,7 +93,7 @@ export default function Account() {
           {pets.map((p, i) => (
             <motion.div key={p.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className="card flex flex-col p-5" style={{ background: `color-mix(in srgb, ${p.favorite_color ?? '#FFAAC3'} 22%, white)` }}>
               <div className="flex items-center gap-4">
-                <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-ink bg-white text-4xl">{p.photo_url ? <img src={p.photo_url} alt="" className="size-full object-cover" /> : speciesEmoji(p.species)}</div>
+                <PetAvatar pet={p} className="size-24 shrink-0 overflow-hidden rounded-full border-2 border-ink" />
                 <div className="min-w-0">
                   <h3 className="truncate font-display text-3xl">{p.name}</h3>
                   <p className="text-sm text-ink/65">{[p.breed, p.size, age(p.birthday)].filter(Boolean).join(' · ')}</p>
