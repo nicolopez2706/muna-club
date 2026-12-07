@@ -1,0 +1,27 @@
+import { useApp } from '../store/app'
+import Logo from './Logo'
+
+export default function Footer() {
+  const c = useApp((s) => s.site.contact)
+  return (
+    <footer className="relative mt-24 overflow-hidden border-t-2 border-ink bg-blue text-white">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-3 md:px-8">
+        <div>
+          <Logo light />
+          <p className="mt-4 max-w-xs text-white/80">Collares hechos a mano, cuenta por cuenta, para mascotas con mucha personalidad.</p>
+        </div>
+        <div className="space-y-2">
+          <h3 className="font-display text-xl text-yellow">Hablemos</h3>
+          <a className="block hover:underline" href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp</a>
+          <a className="block hover:underline" href={`mailto:${c.email}`}>{c.email}</a>
+          {c.instagram && <a className="block hover:underline" href={`https://instagram.com/${c.instagram.replace('@', '')}`} target="_blank" rel="noreferrer">@{c.instagram.replace('@', '')}</a>}
+          <p className="text-white/70">{c.city}</p>
+        </div>
+        <div className="flex items-end md:justify-end">
+          <p className="font-display text-6xl leading-none text-pink md:text-8xl">muna<br />club__</p>
+        </div>
+      </div>
+      <div className="border-t border-white/20 px-6 py-4 text-center text-sm text-white/60">© {new Date().getFullYear()} Muna Club · Hecho con amor en Córdoba</div>
+    </footer>
+  )
+}
