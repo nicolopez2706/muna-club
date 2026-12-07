@@ -23,13 +23,13 @@ export const DEFAULT_CONTENT: SiteContent = {
   steps: [
     { title: 'Creá tu cuenta', text: 'Registrate en un minuto y sumá a tus mascotas con su nombre, medida de cuello y personalidad.' },
     { title: 'Diseñá en 3D', text: 'Elegí estilo, cuentas, pases y pasantes. El collar gira y se arma frente a vos en tiempo real.' },
-    { title: 'Lo hacemos a mano', text: 'Tu pedido le llega a Guada, lo confirma con vos por WhatsApp y empieza a tejerlo.' },
+    { title: 'Lo hacemos a mano', text: 'Tu pedido nos llega al instante, lo confirmamos con vos por WhatsApp y empezamos a tejerlo.' },
   ],
   about: {
     title: 'Hola, somos Muna Club',
     text:
       'Muna Club nació del amor por los animales y por las cosas hechas con tiempo. Cada collar se arma a mano con cuentas elegidas una por una, pensando en la personalidad de cada mascota. Queremos que tu compañero lleve algo tan único como él.',
-    signature: 'Guada',
+    signature: 'El equipo de Muna Club',
   },
   faq: [
     { q: '¿Cómo mido el cuello de mi mascota?', a: 'Usá un centímetro de costura alrededor del cuello, dejando pasar dos dedos. Ese número es el que cargás en el perfil de tu mascota.' },

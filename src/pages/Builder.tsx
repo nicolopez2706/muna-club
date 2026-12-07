@@ -380,10 +380,10 @@ export default function Builder() {
                   <div>
                     <label className="label" htmlFor="engr">¿Le sumamos su nombre?</label>
                     <input id="engr" className="input font-display text-xl" maxLength={14} placeholder={pet?.name ?? 'Ej: MUNA'} value={design.engraving} onChange={(e) => set({ engraving: e.target.value })} />
-                    <p className="mt-1 text-xs text-ink/50">Opcional. Guada te confirma cómo queda según las letras disponibles.</p>
+                    <p className="mt-1 text-xs text-ink/50">Opcional. Te confirmamos cómo queda según las letras disponibles.</p>
                   </div>
                   <div>
-                    <label className="label" htmlFor="dnotes">Notas para Guada</label>
+                    <label className="label" htmlFor="dnotes">Notas para nosotras</label>
                     <textarea id="dnotes" className="input" rows={4} placeholder="Ej: que el verde sea bien flúor, es para regalo, lo necesito para el 20…" value={design.notes} onChange={(e) => set({ notes: e.target.value })} />
                   </div>
                 </>
@@ -435,11 +435,11 @@ export default function Builder() {
                       </div>
                     )}
                   </div>
-                  {!pet && user && <p className="rounded-2xl bg-yellow/40 p-3 text-sm">Tip: elegí a tu mascota en el paso 1 así Guada tiene todos sus datos.</p>}
+                  {!pet && user && <p className="rounded-2xl bg-yellow/40 p-3 text-sm">Tip: elegí a tu mascota en el paso 1 así tenemos todos sus datos.</p>}
                   <button onClick={send} disabled={busy} className="btn btn-primary w-full text-xl">
-                    {busy ? 'Enviando…' : user ? 'Enviar pedido a Guada 💌' : 'Crear cuenta y enviar 💌'}
+                    {busy ? 'Enviando…' : user ? 'Enviar pedido 💌' : 'Crear cuenta y enviar 💌'}
                   </button>
-                  <p className="text-center text-sm text-ink/55">Guada revisa tu diseño y te escribe para confirmar precio y entrega.</p>
+                  <p className="text-center text-sm text-ink/55">Revisamos tu diseño y te escribimos para confirmar precio y entrega.</p>
                 </>
               )}
             </motion.div>

@@ -261,7 +261,7 @@ function Cta() {
     <section className="px-4 pt-16 md:px-8">
       <motion.div initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true }} className="card mx-auto max-w-5xl bg-yellow p-10 text-center md:p-16">
         <h2 className="h-display text-5xl font-bold md:text-7xl">¿Armamos el collar de tu mascota?</h2>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-ink/75">Creá tu cuenta, sumá a tu mascota y diseñalo en 3D. Guada recibe tu pedido al instante.</p>
+        <p className="mx-auto mt-4 max-w-xl text-lg text-ink/75">Creá tu cuenta, sumá a tu mascota y diseñalo en 3D. Tu pedido nos llega al instante.</p>
         <Link to="/disenar" className="btn btn-primary mt-8 text-xl">
           Empezar ahora ✨
         </Link>

@@ -38,7 +38,7 @@ export default function OrderDone() {
       <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>
         <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ring-2 ring-ink ${STATUS[order.status].cls}`}>{STATUS[order.status].label}</span>
         <h1 className="h-display mt-4 text-5xl font-bold md:text-6xl">{fresh ? '¡Pedido creado! 🎉' : `Collar para ${order.pet_snapshot?.name ?? 'tu mascota'}`}</h1>
-        {fresh && <p className="mt-4 text-lg text-ink/70">Último paso: mandale el detalle a Guada por WhatsApp para que lo confirme con vos. Ya está todo escrito, solo tocás enviar.</p>}
+        {fresh && <p className="mt-4 text-lg text-ink/70">Último paso: mandanos el detalle por WhatsApp para confirmarlo con vos. Ya está todo escrito, solo tocás enviar.</p>}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <a href={wa} target="_blank" rel="noreferrer" className="btn flex-1 bg-[#25D366] text-lg text-ink">
             Enviar por WhatsApp
@@ -48,7 +48,7 @@ export default function OrderDone() {
           </a>
         </div>
         <details className="card mt-6 p-5">
-          <summary className="cursor-pointer font-bold">Ver el detalle que le llega a Guada</summary>
+          <summary className="cursor-pointer font-bold">Ver el detalle del pedido</summary>
           <pre className="mt-3 font-sans text-sm whitespace-pre-wrap text-ink/80">{order.summary.replace(/\*/g, '')}</pre>
         </details>
         <div className="mt-6 flex flex-wrap gap-3">

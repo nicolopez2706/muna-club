@@ -5,7 +5,7 @@ export function money(n: number, currency = 'ARS') {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n)
 }
 
-/** Counts every piece the collar uses (both sides) so Guada knows exactly what to prepare. */
+/** Counts every piece the collar uses (both sides) so the maker knows exactly what to prepare. */
 export function pieceCounts(design: CollarDesign, byId: Record<string, CatalogItem>) {
   const { slots } = layoutCollar(design, byId)
   const counts = new Map<string, { item: CatalogItem; qty: number }>()

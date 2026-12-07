@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="space-y-2">
           <h3 className="font-display text-xl text-yellow">Hablemos</h3>
           <a className="block hover:underline" href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp</a>
-          <a className="block hover:underline" href={`mailto:${c.email}`}>{c.email}</a>
+          <a className="block hover:underline" href={`mailto:${c.email}`}>Escribinos por email</a>
           {c.instagram && <a className="block hover:underline" href={`https://instagram.com/${c.instagram.replace('@', '')}`} target="_blank" rel="noreferrer">@{c.instagram.replace('@', '')}</a>}
           <p className="text-white/70">{c.city}</p>
         </div>
