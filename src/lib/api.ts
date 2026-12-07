@@ -149,7 +149,7 @@ export const auth = {
   async updateProfile(patch: Partial<Profile>) {
     const me = await auth.current()
     if (!me) throw new Error('Iniciá sesión')
-    const clean = { full_name: patch.full_name, phone: patch.phone, city: patch.city }
+    const clean = Object.fromEntries(Object.entries({ full_name: patch.full_name, phone: patch.phone, city: patch.city }).filter(([, v]) => v !== undefined))
     if (!supabase) {
       const db = demo.update((db) => Object.assign(db.profiles.find((p) => p.id === me.id)!, clean))
       emitAuth(db.profiles.find((p) => p.id === me.id) ?? null)

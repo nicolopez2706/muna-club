@@ -7,7 +7,7 @@ import type { CatalogItem, CollarDesign } from '../lib/types'
 import { Collar, RING_R } from './Collar'
 import { beadMaterial, sphereGeo } from './materials'
 
-export type Focus = 'hero' | 'all' | 'front' | 'side' | 'top'
+export type Focus = 'hero' | 'all' | 'front' | 'side' | 'top' | 'dije'
 
 const TARGETS: Record<Focus, { pos: [number, number, number]; rot: [number, number, number]; scale: number }> = {
   hero: { pos: [0, 0.1, 0], rot: [-0.85, 0, 0], scale: 1.05 },
@@ -15,6 +15,7 @@ const TARGETS: Record<Focus, { pos: [number, number, number]; rot: [number, numb
   front: { pos: [0, 1.05, -2.0], rot: [-1.2, 0, 0], scale: 1.75 },
   side: { pos: [0.2, 0.1, 0], rot: [-0.55, 0.75, 0.1], scale: 1.12 },
   top: { pos: [0, -0.2, 0], rot: [-1.05, 0, 0], scale: 1.05 },
+  dije: { pos: [0, 1.15, 0], rot: [-0.55, 0, 0], scale: 0.92 },
 }
 
 function Rig({ focus, spin, offset = [0, 0], children }: { focus: Focus; spin: boolean; offset?: [number, number]; children: React.ReactNode }) {
@@ -87,7 +88,7 @@ export interface CollarStageProps {
   shadow?: boolean
 }
 
-export default function CollarStage({ design, byId, focus = 'all', spin = false, confetti = false, interactive = true, className, offset, shadow = true }: CollarStageProps) {
+export default function CollarStage({ design, byId, focus = 'all', spin = false, confetti = false, interactive = true, className, offset, shadow = true, phone }: CollarStageProps & { phone?: string | null }) {
   return (
     <div className={className}>
       <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 0.2, 6.2], fov: 38 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
@@ -107,7 +108,7 @@ export default function CollarStage({ design, byId, focus = 'all', spin = false,
         <PresentationControls enabled={interactive} global={false} cursor snap={false} speed={1.6} polar={[-0.6, 0.6]} azimuth={[-Infinity, Infinity]}>
           <Rig focus={focus} spin={spin} offset={offset}>
             <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.5}>
-              <Collar design={design} byId={byId} />
+              <Collar design={design} byId={byId} phone={phone} />
               {/* invisible grab area: drag anywhere on the collar, not only on a bead */}
               {interactive && (
                 <mesh>

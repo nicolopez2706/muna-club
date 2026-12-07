@@ -63,14 +63,22 @@ export interface Profile {
 
 export type CollarStyle = 'cuentas' | 'trenzado'
 
+export type DijeShape = 'hueso' | 'circulo' | 'flor'
+
 export interface CollarDesign {
   style: CollarStyle
   /** circumference of the neck in cm, the collar adds comfort room */
   neck_cm: number
-  /** ordered list of bead catalog ids that repeat around the collar */
+  /** the mostacillas, in order, sitting at the front of the collar (max 10) */
   pattern: string[]
-  /** braided style: up to 3 cord colours */
+  /** braided: two thread colours (one per side). Regulable: the first one is the cord colour */
   braid_colors: string[]
+  /** with a name tag (dije) hanging at the front */
+  dije: boolean
+  dije_color: string
+  dije_shape: DijeShape
+  /** the customer set the neck size on purpose (required for the braided collar, which has a fixed buckle) */
+  neck_set?: boolean
   /** pasantes placed at the front of the collar (0-3) */
   feature_ids: string[]
   engraving: string
@@ -100,6 +108,15 @@ export interface SiteContent {
   about: { title: string; text: string; signature: string }
   faq: { q: string; a: string }[]
   contact: { whatsapp: string; email: string; instagram: string; city: string }
-  pricing: { base_cuentas: number; base_trenzado: number; per_cm: number; engraving: number; currency: string; show_prices: boolean }
+  pricing: {
+    trenzado_con: number
+    trenzado_sin: number
+    regulable_con: number
+    regulable_sin: number
+    /** regulable with dije is not on sale yet */
+    regulable_con_pronto: boolean
+    currency: string
+    show_prices: boolean
+  }
   admins: string[]
 }

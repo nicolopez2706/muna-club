@@ -6,10 +6,10 @@ import PetAvatar from '../components/PetAvatar'
 import PetForm, { speciesEmoji } from '../components/PetForm'
 import Swatch, { finishName } from '../components/Swatch'
 import { toast } from '../components/Toast'
-import { orders, pets as petsApi } from '../lib/api'
+import { auth as authApi, orders, pets as petsApi } from '../lib/api'
 import { petSlug } from '../lib/breeds'
-import { BRAID_COLORS } from '../lib/defaults'
-import { estimate, money, pieceCounts, summarize } from '../lib/order'
+import { BRAID_COLORS, DIJE_COLORS } from '../lib/defaults'
+import { MAX_BEADS, dijeAvailable, estimate, priceOf, styleName, money, pieceCounts, summarize } from '../lib/order'
 import type { CatalogItem, Pet } from '../lib/types'
 import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
@@ -22,13 +22,16 @@ const STEPS: { key: string; label: string; focus: Focus }[] = [
   { key: 'pet', label: 'Mascota', focus: 'all' },
   { key: 'style', label: 'Estilo', focus: 'all' },
   { key: 'size', label: 'Medida', focus: 'top' },
-  { key: 'pattern', label: 'Colores', focus: 'side' },
+  { key: 'pattern', label: 'Mostacillas', focus: 'front' },
   { key: 'front', label: 'Pasantes', focus: 'front' },
-  { key: 'details', label: 'Detalles', focus: 'front' },
+  { key: 'details', label: 'Dije', focus: 'dije' },
   { key: 'review', label: 'Resumen', focus: 'all' },
 ]
-const MAX_PATTERN = 8
+const MAX_PATTERN = MAX_BEADS
 const MAX_FEATURES = 3
+/** a colour swatch that looks like woven cord */
+const cordBg = (hex: string) =>
+  `repeating-linear-gradient(55deg, rgba(255,255,255,.22) 0 2px, transparent 2px 5px), repeating-linear-gradient(-55deg, rgba(0,0,0,.18) 0 2px, transparent 2px 5px), radial-gradient(circle at 35% 30%, color-mix(in srgb, ${hex} 75%, white), ${hex} 55%, color-mix(in srgb, ${hex} 70%, black))`
 
 function StepTitle({ kicker, title, children }: { kicker: string; title: string; children?: React.ReactNode }) {
   return (
@@ -62,6 +65,16 @@ export default function Builder() {
   const [addPet, setAddPet] = useState(false)
   const [filter, setFilter] = useState<string>('todas')
   const [busy, setBusy] = useState(false)
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null)
+  async function savePhone() {
+    if (phoneDraft === null || !user || phoneDraft.trim() === (user.phone ?? '')) return
+    try {
+      await authApi.updateProfile({ phone: phoneDraft.trim() })
+      toast('Teléfono guardado en tu cuenta')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
   const nav = useNavigate()
 
   useEffect(() => {
@@ -88,14 +101,15 @@ export default function Builder() {
 
   function choosePet(p: Pet) {
     setPet(p.id)
-    if (p.neck_cm) set({ neck_cm: p.neck_cm })
+    if (p.neck_cm) set({ neck_cm: p.neck_cm, neck_set: true })
+    if (!design.engraving) set({ engraving: p.name })
     if (p.favorite_color && design.style === 'trenzado') set({ braid_colors: [p.favorite_color, ...design.braid_colors.slice(1, 2)] })
   }
 
   function surprise() {
     const pool = beads
     const pick = () => pool[Math.floor(Math.random() * pool.length)].id
-    set({ pattern: Array.from({ length: 2 + Math.floor(Math.random() * 3) }, pick) })
+    set({ pattern: Array.from({ length: 6 + Math.floor(Math.random() * 5) }, pick) })
   }
 
   async function send() {
@@ -104,11 +118,21 @@ export default function Builder() {
       nav('/ingresar?next=/disenar')
       return
     }
-    if (design.style === 'cuentas' && design.pattern.length === 0) return toast('Elegí al menos una cuenta', 'error')
+    const dijeOn = design.dije && dijeAvailable(design.style, site.pricing)
+    const phone = (phoneDraft ?? user.phone ?? '').trim()
+    if (dijeOn && !phone) {
+      go(STEPS.findIndex((s) => s.key === 'details'))
+      return toast('Necesitamos tu teléfono para el dorso del dije', 'error')
+    }
+    if (dijeOn && !design.engraving.trim()) {
+      go(STEPS.findIndex((s) => s.key === 'details'))
+      return toast('Escribí el nombre de tu mascota para el dije', 'error')
+    }
+    if (dijeOn && phone !== (user.phone ?? '')) await authApi.updateProfile({ phone }).catch(() => {})
     setBusy(true)
     try {
-      const summary = summarize(design, catalogById, pet, user, total, site)
-      const o = await orders.create({ pet_id: pet?.id ?? null, pet_snapshot: pet, customer_snapshot: { full_name: user.full_name, email: user.email, phone: user.phone, city: user.city }, design, summary, total })
+      const summary = summarize(design, catalogById, pet, { ...user, phone: phone || user.phone }, total, site)
+      const o = await orders.create({ pet_id: pet?.id ?? null, pet_snapshot: pet, customer_snapshot: { full_name: user.full_name, email: user.email, phone: phone || user.phone, city: user.city }, design, summary, total })
       nav(`/pedido/${o.id}`)
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -118,18 +142,18 @@ export default function Builder() {
   }
 
   const current = STEPS[step]
-  const canNext = step !== 3 || design.style === 'trenzado' || design.pattern.length > 0
+  const needsNeck = current.key === 'size' && design.style === 'trenzado' && !design.neck_set
+  const canNext = !needsNeck
 
   return (
     <div className="lg:grid lg:min-h-[calc(100vh-72px)] lg:grid-cols-[1.25fr_1fr]">
       {/* 3D stage */}
-      <div className="sticky top-[64px] z-10 h-[42vh] overflow-hidden border-b-2 border-ink bg-gradient-to-br from-pink via-blush to-yellow lg:top-[72px] lg:h-[calc(100vh-72px)] lg:border-r-2 lg:border-b-0">
-        <div className="pointer-events-none absolute inset-0 opacity-40 [background:radial-gradient(circle_at_center,white_0,transparent_60%)]" />
+      <div className="sticky top-[64px] z-10 h-[42vh] overflow-hidden border-b-2 border-ink stage-bg lg:top-[72px] lg:h-[calc(100vh-72px)] lg:border-r-2 lg:border-b-0">
         <Suspense fallback={null}>
           {view === 'pet' && breed ? (
-            <PetStage className="relative size-full cursor-grab active:cursor-grabbing" slug={breed} design={design} byId={catalogById} />
+            <PetStage className="relative size-full cursor-grab active:cursor-grabbing" slug={breed} design={design} byId={catalogById} phone={phoneDraft ?? user?.phone} />
           ) : (
-            <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} focus={current.focus} spin={current.key === 'review'} confetti={current.key === 'review'} />
+            <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} phone={phoneDraft ?? user?.phone} focus={current.focus} spin={current.key === 'review'} confetti={current.key === 'review'} />
           )}
         </Suspense>
         {breed && (
@@ -213,8 +237,8 @@ export default function Builder() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     {(
                       [
-                        { v: 'cuentas', t: 'Cuentas', d: 'Bolitas, pases y pasantes en la secuencia que quieras. Máximo color.', e: '📿', c: 'bg-pink' },
-                        { v: 'trenzado', t: 'Trenzado', d: 'Hilos de colores trenzados a mano, con pasantes al frente.', e: '🧶', c: 'bg-teal' },
+                        { v: 'trenzado', t: 'Trenzado', d: 'Paracord trenzado a mano en dos colores, con tus mostacillas al frente.', e: '🧶', c: 'bg-teal' },
+                        { v: 'cuentas', t: 'Regulable', d: 'Cordón regulable de un color, liviano y con tus mostacillas al frente.', e: '📿', c: 'bg-pink' },
                       ] as const
                     ).map((o) => (
                       <motion.button
@@ -227,9 +251,7 @@ export default function Builder() {
                         <span className="text-5xl">{o.e}</span>
                         <span className="mt-3 block font-display text-3xl">{o.t}</span>
                         <span className="mt-2 block text-ink/75">{o.d}</span>
-                        {site.pricing.show_prices && (o.v === 'cuentas' ? site.pricing.base_cuentas : site.pricing.base_trenzado) > 0 && (
-                          <span className="mt-3 block font-bold">desde {money(o.v === 'cuentas' ? site.pricing.base_cuentas : site.pricing.base_trenzado, site.pricing.currency)}</span>
-                        )}
+                        {site.pricing.show_prices && priceOf(o.v, false, site.pricing) > 0 && <span className="mt-3 block font-bold">desde {money(priceOf(o.v, false, site.pricing), site.pricing.currency)}</span>}
                       </motion.button>
                     ))}
                   </div>
@@ -239,14 +261,22 @@ export default function Builder() {
               {current.key === 'size' && (
                 <>
                   <StepTitle kicker="Paso 3" title="La medida justa">
-                    {pet?.neck_cm ? `Usamos los ${pet.neck_cm} cm que cargaste para ${pet.name}. Podés ajustarlo.` : 'Medí el cuello dejando lugar para dos dedos.'}
+                    {design.style === 'trenzado'
+                      ? 'Obligatoria: el trenzado lleva broche atrás y no se agranda. Medí el cuello con un centímetro, dejando lugar para dos dedos.'
+                      : 'El regulable se agranda y achica con los nudos, pero necesitamos la medida aproximada del cuello.'}
+                    {pet?.neck_cm ? ` Cargaste ${pet.neck_cm} cm para ${pet.name}.` : ''}
                   </StepTitle>
                   <div className="card p-6">
                     <div className="text-center font-display text-7xl font-bold">
                       {design.neck_cm}
                       <span className="text-3xl text-ink/50"> cm</span>
                     </div>
-                    <input type="range" min={15} max={70} step={0.5} value={design.neck_cm} onChange={(e) => set({ neck_cm: Number(e.target.value) })} className="mt-6 w-full accent-pink" aria-label="Contorno de cuello" />
+                    <input type="range" min={15} max={70} step={0.5} value={design.neck_cm} onChange={(e) => set({ neck_cm: Number(e.target.value), neck_set: true })} className="mt-6 w-full accent-pink" aria-label="Contorno de cuello" />
+                    <div className="mt-4 flex items-center justify-center gap-2">
+                      <label htmlFor="neck" className="text-sm font-bold">Escribila:</label>
+                      <input id="neck" type="number" inputMode="decimal" min={15} max={70} step={0.5} className="input w-28 text-center" placeholder="cm" value={design.neck_set ? design.neck_cm : ''} onChange={(e) => e.target.value && set({ neck_cm: Math.min(70, Math.max(15, Number(e.target.value))), neck_set: true })} />
+                      <span className="text-sm text-ink/60">cm</span>
+                    </div>
                     <div className="mt-2 flex justify-between text-xs font-bold text-ink/50">
                       <span>Mini</span>
                       <span>Mediano</span>
@@ -257,15 +287,48 @@ export default function Builder() {
                 </>
               )}
 
-              {current.key === 'pattern' && design.style === 'cuentas' && (
+              {current.key === 'pattern' && (
                 <>
-                  <StepTitle kicker="Paso 4" title="Armá tu secuencia">
-                    Tocá las piezas en el orden que quieras. La secuencia se repite alrededor del collar.
+                  <StepTitle kicker="Paso 4" title="Elegí tus mostacillas">
+                    Hasta {MAX_PATTERN} piezas, en el orden que quieras: van al frente del collar. Podés poner menos, o dejarlo en nuestras manos con Sorprendeme.
                   </StepTitle>
+                  {design.style === 'cuentas' ? (
+                    <div>
+                      <span className="label">Color del cordón</span>
+                      <div className="flex flex-wrap gap-2">
+                        {BRAID_COLORS.map((c) => (
+                          <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => set({ braid_colors: [c.hex, design.braid_colors[1] ?? c.hex] })} className={`size-11 rounded-full ring-2 transition ${design.braid_colors[0] === c.hex ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20 hover:scale-105'}`} style={{ background: cordBg(c.hex) }} />
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    [0, 1].map((slot) => (
+                      <div key={slot}>
+                        <span className="label">Hilo {slot + 1}</span>
+                        <div className="flex flex-wrap gap-2">
+                          {BRAID_COLORS.map((c) => (
+                            <button
+                              key={c.hex}
+                              title={c.name}
+                              aria-label={c.name}
+                              onClick={() => {
+                                const next = design.braid_colors.slice(0, 2)
+                                while (next.length < 2) next.push(next[0] ?? c.hex)
+                                next[slot] = c.hex
+                                set({ braid_colors: next })
+                              }}
+                              className={`size-11 rounded-full ring-2 transition ${design.braid_colors[slot] === c.hex ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
+                              style={{ background: cordBg(c.hex) }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  )}
                   <div className="card p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-bold">
-                        Tu secuencia ({design.pattern.length}/{MAX_PATTERN})
+                        Tus mostacillas ({design.pattern.length}/{MAX_PATTERN})
                       </span>
                       <div className="flex gap-2">
                         <button onClick={surprise} className="btn btn-yellow btn-sm">
@@ -316,40 +379,10 @@ export default function Builder() {
                         key={b.id}
                         item={b}
                         count={design.pattern.filter((x) => x === b.id).length}
-                        onClick={() => (design.pattern.length >= MAX_PATTERN ? toast(`Máximo ${MAX_PATTERN} piezas en la secuencia`, 'error') : set({ pattern: [...design.pattern, b.id] }))}
+                        onClick={() => (design.pattern.length >= MAX_PATTERN ? toast(`Máximo ${MAX_PATTERN} mostacillas`, 'error') : set({ pattern: [...design.pattern, b.id] }))}
                       />
                     ))}
                   </div>
-                </>
-              )}
-
-              {current.key === 'pattern' && design.style === 'trenzado' && (
-                <>
-                  <StepTitle kicker="Paso 4" title="Colores del trenzado">
-                    Elegí dos hilos, uno para cada lado del tejido. Si repetís el color, sale de un solo color.
-                  </StepTitle>
-                  {[0, 1].map((slot) => (
-                    <div key={slot}>
-                      <span className="label">Hilo {slot + 1}</span>
-                      <div className="flex flex-wrap gap-2">
-                        {BRAID_COLORS.map((c) => (
-                          <button
-                            key={c.hex}
-                            title={c.name}
-                            onClick={() => {
-                              const next = design.braid_colors.slice(0, 2)
-                              while (next.length < 2) next.push(next[0] ?? c.hex)
-                              next[slot] = c.hex
-                              set({ braid_colors: next })
-                            }}
-                            className={`size-11 rounded-full ring-2 transition ${design.braid_colors[slot] === c.hex ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
-                            style={{ background: `repeating-linear-gradient(55deg, rgba(255,255,255,.22) 0 2px, transparent 2px 5px), repeating-linear-gradient(-55deg, rgba(0,0,0,.18) 0 2px, transparent 2px 5px), radial-gradient(circle at 35% 30%, color-mix(in srgb, ${c.hex} 75%, white), ${c.hex} 55%, color-mix(in srgb, ${c.hex} 70%, black))` }}
-                            aria-label={c.name}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
                 </>
               )}
 
@@ -396,15 +429,78 @@ export default function Builder() {
 
               {current.key === 'details' && (
                 <>
-                  <StepTitle kicker="Paso 6" title="El toque final" />
-                  <div>
-                    <label className="label" htmlFor="engr">¿Le sumamos su nombre?</label>
-                    <input id="engr" className="input font-display text-xl" maxLength={14} placeholder={pet?.name ?? 'Ej: MUNA'} value={design.engraving} onChange={(e) => set({ engraving: e.target.value })} />
-                    <p className="mt-1 text-xs text-ink/50">Opcional. Te confirmamos cómo queda según las letras disponibles.</p>
+                  <StepTitle kicker="Paso 6" title="¿Le ponemos dije?">
+                    Un dije de resina con el nombre de {petName}: huesito, chapita o flor.
+                  </StepTitle>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {[true, false].map((d) => {
+                      const soon = d && !dijeAvailable(design.style, site.pricing)
+                      const on = design.dije === d && !soon
+                      return (
+                        <button
+                          key={String(d)}
+                          disabled={soon}
+                          onClick={() => set(d && !design.engraving && pet ? { dije: d, engraving: pet.name } : { dije: d })}
+                          className={`relative rounded-3xl border-2 border-ink p-5 text-left transition ${on ? 'bg-yellow shadow-[6px_6px_0_0_var(--color-ink)]' : 'bg-white'} ${soon ? 'cursor-not-allowed opacity-50' : 'hover:-translate-y-0.5'}`}
+                        >
+                          <span className="text-4xl">{d ? '🦴' : '✨'}</span>
+                          <span className="mt-2 block font-display text-2xl">{d ? 'Con dije' : 'Sin dije'}</span>
+                          {soon ? (
+                            <span className="mt-2 inline-block rounded-full bg-pink px-3 py-0.5 text-sm font-bold">Próximamente</span>
+                          ) : (
+                            site.pricing.show_prices && <span className="mt-1 block font-bold">{money(priceOf(design.style, d, site.pricing), site.pricing.currency)}</span>
+                          )}
+                        </button>
+                      )
+                    })}
                   </div>
+                  {design.dije && dijeAvailable(design.style, site.pricing) && (
+                    <>
+                      <div>
+                        <span className="label">Forma</span>
+                        <div className="flex flex-wrap gap-2">
+                          {(
+                            [
+                              ['hueso', 'Huesito', '🦴'],
+                              ['circulo', 'Chapita', '⚪'],
+                              ['flor', 'Flor', '🌼'],
+                            ] as const
+                          ).map(([v, t, e]) => (
+                            <button key={v} onClick={() => set({ dije_shape: v })} className="chip text-base" data-on={(design.dije_shape ?? 'hueso') === v}>
+                              {e} {t}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="label">Color del dije</span>
+                        <div className="flex flex-wrap gap-2">
+                          {DIJE_COLORS.map((c) => (
+                            <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => set({ dije_color: c.hex })} className={`size-11 rounded-full ring-2 transition ${design.dije_color === c.hex ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20 hover:scale-105'}`} style={{ background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.7) 0 12%, transparent 30%), ${c.hex}` }} />
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <label className="label" htmlFor="engr">Nombre de tu mascota</label>
+                        <input id="engr" className="input font-display text-xl uppercase" maxLength={8} placeholder={pet?.name ?? 'Ej: MUNA'} value={design.engraving} onChange={(e) => set({ engraving: e.target.value })} />
+                        <p className="mt-1 text-xs text-ink/50">Va en mostacillas de letras, como el de Balu. Hasta 8 letras.</p>
+                      </div>
+                    </>
+                  )}
+                  {design.dije && dijeAvailable(design.style, site.pricing) && (
+                    <div className="card space-y-2 bg-yellow/30 p-4">
+                      <label className="label" htmlFor="dphone">📞 Atrás del dije va tu teléfono</label>
+                      <p className="text-sm text-ink/65">Lo imprimimos en un papelito y queda sellado dentro de la resina, por si {petName} se pierde.</p>
+                      {user ? (
+                        <input id="dphone" type="tel" className="input" placeholder="351 123 4567" value={phoneDraft ?? user.phone ?? ''} onChange={(e) => setPhoneDraft(e.target.value)} onBlur={savePhone} />
+                      ) : (
+                        <p className="text-sm font-semibold">Te lo pedimos al crear tu cuenta, antes de enviar el pedido.</p>
+                      )}
+                    </div>
+                  )}
                   <div>
                     <label className="label" htmlFor="dnotes">Notas para nosotras</label>
-                    <textarea id="dnotes" className="input" rows={4} placeholder="Ej: que el verde sea bien flúor, es para regalo, lo necesito para el 20…" value={design.notes} onChange={(e) => set({ notes: e.target.value })} />
+                    <textarea id="dnotes" className="input" rows={3} placeholder="Ej: que el verde sea bien flúor, es para regalo, lo necesito para el 20…" value={design.notes} onChange={(e) => set({ notes: e.target.value })} />
                   </div>
                 </>
               )}
@@ -413,31 +509,30 @@ export default function Builder() {
                 <>
                   <StepTitle kicker="¡Listo!" title={`El collar de ${petName}`} />
                   <div className="card space-y-3 p-6">
-                    <Row k="Estilo" v={design.style === 'trenzado' ? 'Trenzado' : 'Cuentas'} />
+                    <Row k="Collar" v={`${styleName(design.style)} ${design.dije && dijeAvailable(design.style, site.pricing) ? 'con dije' : 'sin dije'}`} />
                     <Row k="Medida" v={`${design.neck_cm} cm`} />
-                    {design.style === 'trenzado' ? (
+                    <Row
+                      k={design.style === 'trenzado' ? 'Hilos' : 'Cordón'}
+                      v={
+                        <span className="flex gap-1">
+                          {design.braid_colors.slice(0, design.style === 'trenzado' ? 2 : 1).map((c, i) => (
+                            <span key={i} className="size-6 rounded-full ring-2 ring-ink/20" style={{ background: cordBg(c) }} />
+                          ))}
+                        </span>
+                      }
+                    />
+                    {design.pattern.length > 0 && (
                       <Row
-                        k="Hilos"
-                        v={
-                          <span className="flex gap-1">
-                            {design.braid_colors.slice(0, 2).map((c, i) => (
-                              <span key={i} className="size-6 rounded-full ring-2 ring-ink/20" style={{ background: c }} />
-                            ))}
-                          </span>
-                        }
-                      />
-                    ) : (
-                      <Row
-                        k="Secuencia"
+                        k={`Mostacillas (${design.pattern.length})`}
                         v={
                           <span className="flex flex-wrap justify-end gap-1">
-                            {design.pattern.map((id, i) => catalogById[id] && <Swatch key={i} item={catalogById[id]} size={24} />)}
+                            {design.pattern.map((id, i) => catalogById[id] && <Swatch key={i} item={catalogById[id]} size={28} />)}
                           </span>
                         }
                       />
                     )}
                     {design.feature_ids.length > 0 && <Row k="Pasantes" v={design.feature_ids.map((id) => catalogById[id]?.name.replace('Pasante ', '')).join(', ')} />}
-                    {design.engraving && <Row k="Nombre" v={design.engraving} />}
+                    {design.dije && design.engraving && <Row k="Nombre en el dije" v={design.engraving.toUpperCase()} />}
                     <details className="pt-2">
                       <summary className="cursor-pointer text-sm font-bold text-blue">Ver lista de piezas ({pieces.reduce((s, p) => s + p.qty, 0)})</summary>
                       <ul className="mt-2 space-y-1 text-sm">
@@ -450,7 +545,7 @@ export default function Builder() {
                     </details>
                     {site.pricing.show_prices && total > 0 && (
                       <div className="flex items-center justify-between border-t-2 border-dashed border-ink/15 pt-3">
-                        <span className="font-bold">Estimado</span>
+                        <span className="font-bold">Precio</span>
                         <span className="font-display text-3xl">{money(total, site.pricing.currency)}</span>
                       </div>
                     )}
@@ -459,7 +554,7 @@ export default function Builder() {
                   <button onClick={send} disabled={busy} className="btn btn-primary w-full text-xl">
                     {busy ? 'Enviando…' : user ? 'Enviar pedido 💌' : 'Crear cuenta y enviar 💌'}
                   </button>
-                  <p className="text-center text-sm text-ink/55">Revisamos tu diseño y te escribimos para confirmar precio y entrega.</p>
+                  <p className="text-center text-sm text-ink/55">Revisamos tu diseño y te escribimos para coordinar el pago y la entrega.</p>
                 </>
               )}
             </motion.div>
@@ -472,7 +567,7 @@ export default function Builder() {
               ←
             </button>
             <button onClick={() => go(step + 1)} disabled={!canNext} className="btn btn-blue flex-1 text-lg">
-              {step === 0 && !petId && user ? 'Seguir sin elegir' : 'Siguiente'} →
+              {needsNeck ? 'Poné la medida del cuello' : step === 0 && !petId && user ? 'Seguir sin elegir' : 'Siguiente →'}
             </button>
           </div>
         )}

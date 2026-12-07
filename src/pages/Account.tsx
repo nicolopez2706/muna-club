@@ -164,7 +164,7 @@ export default function Account() {
               <input id="pn" className="input" value={profile.full_name} onChange={(e) => setProfile({ ...profile, full_name: e.target.value })} />
             </div>
             <div>
-              <label className="label" htmlFor="pp">WhatsApp</label>
+              <label className="label" htmlFor="pp">WhatsApp (va impreso atrás del dije)</label>
               <input id="pp" className="input" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
             </div>
             <div>

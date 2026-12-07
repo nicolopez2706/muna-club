@@ -5,7 +5,7 @@ import Blobs from '../components/Blobs'
 import { MarkM } from '../components/Logo'
 import Marquee from '../components/Marquee'
 import Swatch, { finishName } from '../components/Swatch'
-import { BRAID_COLORS, DEFAULT_DESIGN } from '../lib/defaults'
+import { BRAID_COLORS, DIJE_COLORS, DEFAULT_DESIGN } from '../lib/defaults'
 import type { CatalogCategory, CatalogItem, CollarDesign } from '../lib/types'
 import { useApp } from '../store/app'
 
@@ -28,14 +28,19 @@ function randomDesign(items: CatalogItem[]): CollarDesign {
   const cuentas = items.filter((i) => i.active && i.category === 'cuenta')
   const pases = items.filter((i) => i.active && i.category === 'pase')
   const pasantes = items.filter((i) => i.active && i.category === 'pasante')
-  const braided = Math.random() < 0.25
-  const pattern = [pick(cuentas), pick(pases), pick(cuentas), pick(cuentas)].filter(Boolean).map((i) => i.id)
+  const braided = Math.random() < 0.55
+  const n = 6 + Math.floor(Math.random() * 5)
+  const pattern = Array.from({ length: n }, (_, i) => (i % 3 === 1 ? pick(pases) : pick(cuentas))).filter(Boolean).map((i) => i.id)
+  const dije = braided && Math.random() < 0.6
   return {
     ...DEFAULT_DESIGN,
     style: braided ? 'trenzado' : 'cuentas',
     pattern,
     braid_colors: [pick(BRAID_COLORS).hex, pick(BRAID_COLORS).hex],
-    feature_ids: pasantes.length ? Array.from({ length: 1 + Math.floor(Math.random() * 2) }, () => pick(pasantes).id) : [],
+    feature_ids: pasantes.length && Math.random() < 0.5 ? [pick(pasantes).id] : [],
+    dije,
+    dije_color: pick(DIJE_COLORS).hex,
+    engraving: dije ? pick(['MUNA', 'BALU', 'LOLA', 'TOBY', 'NALA']) : '',
   }
 }
 
@@ -67,7 +72,7 @@ function Hero() {
       <Blobs />
       {/* full-bleed 3D layer: the collar floats over the page instead of sitting in a box */}
       <div className="absolute inset-x-0 top-0 h-[62vh] min-h-[380px] [mask-image:linear-gradient(to_bottom,black_75%,transparent)] md:inset-0 md:h-auto md:[mask-image:none]">
-        <div className="absolute top-[18%] left-1/2 size-[60vw] max-h-[560px] max-w-[560px] -translate-x-1/2 rounded-full bg-yellow/60 blur-3xl md:left-[72%]" />
+        <div className="absolute top-[18%] left-1/2 size-[60vw] max-h-[560px] max-w-[560px] -translate-x-1/2 rounded-full bg-yellow/25 blur-3xl md:left-[72%]" />
         <Suspense fallback={<StageFallback />}>
           <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} focus="hero" spin confetti shadow={false} offset={desktop ? [0.24, 0] : [0, 0.04]} />
         </Suspense>

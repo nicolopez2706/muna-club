@@ -102,3 +102,8 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* very soft wash behind the 3D stages: barely-there pink → cream → butter */
+.stage-bg {
+  background: linear-gradient(135deg, #fff0f7 0%, #fff8f2 48%, #fffbea 100%);
+}

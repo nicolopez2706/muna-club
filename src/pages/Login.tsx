@@ -78,7 +78,7 @@ export default function Login() {
                     <input id="name" className="input" required value={form.name} onChange={on('name')} autoComplete="name" />
                   </div>
                   <div>
-                    <label className="label" htmlFor="phone">WhatsApp</label>
+                    <label className="label" htmlFor="phone">WhatsApp (va atrás del dije)</label>
                     <input id="phone" className="input" type="tel" placeholder="351 123 4567" value={form.phone} onChange={on('phone')} autoComplete="tel" />
                   </div>
                 </>

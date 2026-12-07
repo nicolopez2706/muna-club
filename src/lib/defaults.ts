@@ -43,7 +43,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     instagram: 'munaclub__',
     city: 'Córdoba, Argentina',
   },
-  pricing: { base_cuentas: 0, base_trenzado: 0, per_cm: 0, engraving: 0, currency: 'ARS', show_prices: false },
+  pricing: { trenzado_con: 18000, trenzado_sin: 14000, regulable_con: 12000, regulable_sin: 9500, regulable_con_pronto: true, currency: 'ARS', show_prices: true },
   admins: ['guadacevedo@gmail.com'],
 }
 
@@ -102,13 +102,30 @@ export const DEFAULT_DESIGN: CollarDesign = {
   style: 'cuentas',
   neck_cm: 30,
   pattern: ['seed-1', 'seed-27', 'seed-3', 'seed-24'],
-  braid_colors: ['#FF87EB', '#FFD719'],
+  braid_colors: ['#E8178A', '#F7C81E'],
+  dije: false,
+  dije_color: '#FF87EB',
+  dije_shape: 'hueso',
   feature_ids: ['seed-35'],
   engraving: '',
   notes: '',
 }
 
+/** paracord colours we have in stock (braided and regulable) */
 export const BRAID_COLORS = [
+  { name: 'Rojo', hex: '#D9141E' },
+  { name: 'Verde', hex: '#2E9E4F' },
+  { name: 'Fucsia', hex: '#E8178A' },
+  { name: 'Beige', hex: '#D8C3A0' },
+  { name: 'Amarillo', hex: '#F7C81E' },
+  { name: 'Rosa pastel', hex: '#F7B6CF' },
+  { name: 'Lila', hex: '#B79CF2' },
+  { name: 'Azul', hex: '#2F4DB8' },
+  { name: 'Marrón', hex: '#6B4226' },
+]
+
+/** resin colours for the name tag */
+export const DIJE_COLORS = [
   { name: 'Rosa chicle', hex: '#FF87EB' },
   { name: 'Naranja', hex: '#F55A32' },
   { name: 'Rosa', hex: '#FFAAC3' },
@@ -117,8 +134,10 @@ export const BRAID_COLORS = [
   { name: 'Azul', hex: '#465AE1' },
   { name: 'Verde agua', hex: '#6EC8BE' },
   { name: 'Blanco', hex: '#FFFFFF' },
-  { name: 'Negro', hex: '#222222' },
   { name: 'Lila', hex: '#B79CF2' },
+  { name: 'Rojo', hex: '#D9141E' },
 ]
+
+export const colorName = (hex?: string | null) => [...BRAID_COLORS, ...DIJE_COLORS].find((c) => c.hex.toLowerCase() === (hex ?? '').toLowerCase())?.name ?? hex ?? ''
 
 export const PERSONALITY_TAGS = ['juguetón', 'dormilón', 'mimoso', 'aventurero', 'tranqui', 'curioso', 'glotón', 'tímido', 'sociable', 'guardián']

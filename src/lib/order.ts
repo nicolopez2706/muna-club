@@ -1,3 +1,4 @@
+import { colorName } from './defaults'
 import { layoutCollar } from '../three/Collar'
 import type { CatalogItem, CollarDesign, Pet, Profile, SiteContent } from './types'
 
@@ -17,12 +18,20 @@ export function pieceCounts(design: CollarDesign, byId: Record<string, CatalogIt
   return [...counts.values()]
 }
 
-export function estimate(design: CollarDesign, byId: Record<string, CatalogItem>, pricing: SiteContent['pricing']) {
-  const base = design.style === 'trenzado' ? pricing.base_trenzado : pricing.base_cuentas
-  const pieces = pieceCounts(design, byId).reduce((sum, p) => sum + p.qty * (p.item.price || 0), 0)
-  const size = pricing.per_cm * design.neck_cm
-  const engraving = design.engraving.trim() ? pricing.engraving : 0
-  return Math.round(base + pieces + size + engraving)
+export const MAX_BEADS = 10
+export const styleName = (s: CollarDesign['style']) => (s === 'trenzado' ? 'Trenzado' : 'Regulable')
+
+/** Price of a collar type, with or without the name tag. */
+export function priceOf(style: CollarDesign['style'], dije: boolean, pricing: SiteContent['pricing']) {
+  if (style === 'trenzado') return dije ? pricing.trenzado_con : pricing.trenzado_sin
+  return dije ? pricing.regulable_con : pricing.regulable_sin
+}
+
+/** "Regulable con dije" is coming soon: it can't be ordered yet. */
+export const dijeAvailable = (style: CollarDesign['style'], pricing: SiteContent['pricing']) => style === 'trenzado' || !pricing.regulable_con_pronto
+
+export function estimate(design: CollarDesign, _byId: Record<string, CatalogItem>, pricing: SiteContent['pricing']) {
+  return priceOf(design.style, design.dije && dijeAvailable(design.style, pricing), pricing) || 0
 }
 
 export function summarize(design: CollarDesign, byId: Record<string, CatalogItem>, pet: Partial<Pet> | null, me: Partial<Profile> | null, total: number, site: SiteContent) {
@@ -38,16 +47,17 @@ export function summarize(design: CollarDesign, byId: Record<string, CatalogItem
     if (pet.personality?.length) lines.push(`   Personalidad: ${pet.personality.join(', ')}`)
   }
   lines.push('')
-  lines.push(`📿 *Estilo:* ${design.style === 'trenzado' ? 'Trenzado' : 'Cuentas'}`)
+  lines.push(`📿 *Collar:* ${styleName(design.style)} ${design.dije ? 'con dije' : 'sin dije'}`)
   lines.push(`📏 *Cuello:* ${design.neck_cm} cm`)
-  if (design.style === 'trenzado') lines.push(`🎨 *Colores del trenzado:* ${design.braid_colors.slice(0, 2).join(', ')}`)
-  else {
-    const pat = design.pattern.map((id) => byId[id]?.name).filter(Boolean)
-    if (pat.length) lines.push(`🔁 *Secuencia:* ${pat.join(' → ')}`)
-  }
+  if (design.style === 'trenzado') lines.push(`🎨 *Colores del trenzado:* ${design.braid_colors.slice(0, 2).map(colorName).join(' y ')}`)
+  else lines.push(`🎨 *Color del cordón:* ${colorName(design.braid_colors[0])}`)
+  const pat = design.pattern.map((id) => byId[id]?.name).filter(Boolean)
+  if (pat.length) lines.push(`🔁 *Mostacillas (${pat.length}):* ${pat.join(' → ')}`)
+  if (design.dije) lines.push(`🦴 *Dije:* ${design.dije_shape}, color ${colorName(design.dije_color)}`)
   const feats = design.feature_ids.map((id) => byId[id]?.name).filter(Boolean)
   if (feats.length) lines.push(`⭐ *Pasantes al frente:* ${feats.join(', ')}`)
-  if (design.engraving.trim()) lines.push(`✍️ *Nombre / texto:* ${design.engraving.trim()}`)
+  if (design.dije && design.engraving.trim()) lines.push(`✍️ *Nombre en el dije (letras):* ${design.engraving.trim().toUpperCase()}`)
+  if (design.dije && me?.phone) lines.push(`📞 *Teléfono atrás del dije:* ${me.phone}`)
   lines.push('')
   lines.push('*Piezas necesarias:*')
   for (const p of pieceCounts(design, byId)) lines.push(`• ${p.qty} × ${p.item.name}`)
@@ -57,7 +67,7 @@ export function summarize(design: CollarDesign, byId: Record<string, CatalogItem
   }
   if (site.pricing.show_prices && total > 0) {
     lines.push('')
-    lines.push(`💸 *Estimado:* ${money(total, site.pricing.currency)}`)
+    lines.push(`💸 *Precio:* ${money(total, site.pricing.currency)}`)
   }
   return lines.join('\n')
 }

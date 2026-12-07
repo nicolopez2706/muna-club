@@ -5,7 +5,7 @@ import type { CatalogItem, Finish } from '../lib/types'
 const cache = new Map<string, THREE.Material>()
 
 /** One physical material per (finish, colour) pair, shared by every bead that uses it. */
-export function beadMaterial(finish: Finish | 'acrilico' | null | undefined, color: string, vertexColors = false): THREE.Material {
+export function beadMaterial(finish: Finish | 'acrilico' | 'resina' | null | undefined, color: string, vertexColors = false): THREE.Material {
   const key = `${finish}|${color}|${vertexColors}`
   const hit = cache.get(key)
   if (hit) return hit
@@ -32,6 +32,10 @@ export function beadMaterial(finish: Finish | 'acrilico' | null | undefined, col
     case 'translucida':
       // amber-like glass: light passes through and picks up the colour
       m = new THREE.MeshPhysicalMaterial({ ...base, color: c.clone().lerp(new THREE.Color('#ffffff'), 0.35), roughness: 0.06, transmission: 1, thickness: 0.6, ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.03, attenuationColor: c, attenuationDistance: 0.35, specularIntensity: 1 })
+      break
+    case 'resina':
+      // poured resin tag: deep glossy colour with a little light passing through
+      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, transmission: 0.35, thickness: 0.4, ior: 1.55, attenuationColor: c, attenuationDistance: 0.25, specularIntensity: 1 })
       break
     case 'acrilico':
       // the slider charms: thick glossy resin
@@ -218,4 +222,103 @@ export function cordMaterial(color: string, core = false): THREE.Material {
   })
   cache.set(key, m)
   return m
+}
+
+/** Tag outline (bone, round or flower), traced from a 2D distance function, extruded and bevelled. Sizes in ring units. */
+export function tagGeo(shape: 'hueso' | 'circulo' | 'flor', len: number, height: number) {
+  const key = `tag|${shape}|${len.toFixed(4)}|${height.toFixed(4)}`
+  if (!geoCache.has(key)) {
+    let d: (x: number, y: number) => number
+    if (shape === 'hueso') {
+      const r = height * 0.36
+      const shaft = height * 0.25
+      const cx = len / 2 - r
+      const cy = height / 2 - r
+      d = (x, y) => {
+        let m = Math.max(Math.abs(x) - cx, Math.abs(y) - shaft)
+        for (const sx of [-1, 1]) for (const sy of [-1, 1]) m = Math.min(m, Math.hypot(x - sx * cx, y - sy * cy) - r)
+        return m
+      }
+    } else if (shape === 'flor') {
+      const R = height / 2
+      d = (x, y) => {
+        const a = Math.atan2(y, x) + Math.PI / 2
+        return Math.hypot(x, y) - R * (0.72 + 0.28 * Math.abs(Math.cos((a * 6) / 2)))
+      }
+    } else d = (x, y) => Math.hypot(x, y) - height / 2
+    const shapeObj = new THREE.Shape()
+    const N = 240
+    const far = Math.max(len, height)
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2
+      const dx = Math.cos(a)
+      const dy = Math.sin(a)
+      let t = 0
+      while (t < far && d(dx * t, dy * t) < 0) t += far / 500
+      if (i === 0) shapeObj.moveTo(dx * t, dy * t)
+      else shapeObj.lineTo(dx * t, dy * t)
+    }
+    const g = new THREE.ExtrudeGeometry(shapeObj, { depth: height * 0.1, bevelEnabled: true, bevelThickness: height * 0.08, bevelSize: height * 0.06, bevelSegments: 6, curveSegments: 4 })
+    g.center()
+    geoCache.set(key, g)
+  }
+  return geoCache.get(key)!
+}
+
+const paperCache = new Map<string, THREE.Material>()
+/** the owner's phone printed on a slip of paper, sealed in the back of the tag */
+export function paperMaterial(phone: string): THREE.Material {
+  const hit = paperCache.get(phone)
+  if (hit) return hit
+  const c = document.createElement('canvas')
+  c.width = 512
+  c.height = 192
+  const g = c.getContext('2d')!
+  g.fillStyle = '#fbf8f1'
+  g.beginPath()
+  g.roundRect(4, 4, 504, 184, 26)
+  g.fill()
+  g.fillStyle = '#2b1838'
+  g.textAlign = 'center'
+  g.font = '700 38px Manrope, system-ui, sans-serif'
+  g.fillText('Si me encontrás, llamá a', 256, 70)
+  g.font = '800 56px Manrope, system-ui, sans-serif'
+  g.fillText(phone, 256, 142)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  const m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 })
+  paperCache.set(phone, m)
+  return m
+}
+
+const letterCache = new Map<string, THREE.Material[]>()
+/** white letter bead: plain sides, the letter printed on the front face */
+export function letterMaterial(ch: string): THREE.Material[] {
+  const hit = letterCache.get(ch)
+  if (hit) return hit
+  const white = beadMaterial('plastica', '#fbf7f2')
+  let face: THREE.Material = white
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas')
+    c.width = c.height = 128
+    const g = c.getContext('2d')!
+    g.fillStyle = '#fbf7f2'
+    g.fillRect(0, 0, 128, 128)
+    g.fillStyle = '#e0457b'
+    g.font = '900 84px "DynaPuff", "Arial Rounded MT Bold", system-ui, sans-serif'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(ch, 64, 70)
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = 4
+    // the cylinder cap maps the image sideways: turn it so letters read upright
+    tex.center.set(0.5, 0.5)
+    tex.rotation = Math.PI / 2
+    face = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 })
+  }
+  const mats = [white, face, white]
+  letterCache.set(ch, mats)
+  return mats
 }

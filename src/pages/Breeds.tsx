@@ -13,7 +13,7 @@ export default function Breeds() {
   const byId = useApp((s) => s.catalogById)
   return (
     <div className="grid min-h-[calc(100vh-72px)] lg:grid-cols-[1.4fr_1fr]">
-      <div className="relative h-[55vh] bg-gradient-to-br from-pink via-blush to-yellow lg:h-auto">
+      <div className="relative h-[55vh] stage-bg lg:h-auto">
         <Suspense fallback={null}>
           <PetStage className="absolute inset-0" slug={slug} closeUp={q.get('v') === 'head'} side={q.get('v') === 'side'} design={DEFAULT_DESIGN} byId={byId} />
         </Suspense>

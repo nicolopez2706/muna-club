@@ -21,7 +21,7 @@ function HeadCam({ at }: { at: [number, number, number] | null }) {
   return null
 }
 
-export default function PetStage({ slug, design, byId, className, closeUp, side }: { slug: string; design?: CollarDesign | null; byId?: Record<string, CatalogItem>; className?: string; closeUp?: boolean; side?: boolean }) {
+export default function PetStage({ slug, design, byId, className, closeUp, side, phone }: { phone?: string | null; slug: string; design?: CollarDesign | null; byId?: Record<string, CatalogItem>; className?: string; closeUp?: boolean; side?: boolean }) {
   const [headAt, setHeadAt] = useState<[number, number, number] | null>(null)
   const [lite] = useState(mobile)
   // building a breed takes a moment: let the page paint first
@@ -43,7 +43,7 @@ export default function PetStage({ slug, design, byId, className, closeUp, side 
             <Lightformer intensity={1} position={[5, 1, 1]} scale={[2, 6, 1]} color="#fff4e6" />
           </Environment>
         </Suspense>
-        {ready && <Pet key={slug} slug={slug} design={design} byId={byId} height={1.3} quality={lite ? 0.8 : 1} shells={lite ? 10 : 18} onHead={closeUp ? setHeadAt : undefined} />}
+        {ready && <Pet key={slug} slug={slug} phone={phone} design={design} byId={byId} height={1.3} quality={lite ? 0.8 : 1} shells={lite ? 10 : 18} onHead={closeUp ? setHeadAt : undefined} />}
         {closeUp && <HeadCam at={headAt} />}
         <ContactShadows position={[0, 0.001, 0]} opacity={0.45} scale={8} blur={2.2} far={2.5} color="#3b1d33" />
         <OrbitControls makeDefault enableZoom={false} enablePan={false} target={[0, 0.62, 0]} minPolarAngle={0.5} maxPolarAngle={1.5} />

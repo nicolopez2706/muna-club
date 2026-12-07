@@ -49,10 +49,11 @@ export interface PetProps {
   mood?: number
   /** tells the stage where the head is, in scene units */
   onHead?: (p: [number, number, number]) => void
+  phone?: string | null
 }
 
 /** A breed modelled from numbers: coat, fur, breathing, blinking, looking around and wagging, wearing the collar. */
-export function Pet({ slug, design, byId, height = 2, quality = 1, shells = 16, mood = 0.6, onHead }: PetProps) {
+export function Pet({ slug, design, byId, height = 2, quality = 1, shells = 16, mood = 0.6, onHead, phone }: PetProps) {
   const spec = SPECS[slug] ?? SPECS.mestizo
   const pet = useMemo(() => getPet(slug in SPECS ? slug : 'mestizo', spec, quality), [slug, spec, quality])
   const time = useMemo(() => ({ value: 0 }), [])
@@ -153,7 +154,7 @@ export function Pet({ slug, design, byId, height = 2, quality = 1, shells = 16, 
       </group>
       {design && byId && (
         <group position={pet.collar.pos} quaternion={pet.collar.quat} scale={pet.collar.r / RING_R}>
-          <Collar design={design} byId={byId} animate={false} />
+          <Collar design={design} byId={byId} animate={false} dijeSwing={-1.15} phone={phone} />
         </group>
       )}
       <group ref={tail} position={pet.tail.pos}>
