@@ -65,10 +65,10 @@ export const finishName = (f?: string | null) => (f ? finishLabel[f] ?? f : '')
 export default function Swatch({ item, size = 44 }: { item: CatalogItem; size?: number }) {
   const render = usePieceImage(item)
   if (render && !item.image_url) {
-    return <img src={render} alt="" width={size} height={size} className={`shrink-0 ${item.category === 'cuenta' ? 'rounded-full' : 'rounded-xl'}`} style={{ width: size, height: size }} />
+    return <img src={render} alt="" draggable={false} width={size} height={size} className={`shrink-0 ${item.category === 'cuenta' ? 'rounded-full' : 'rounded-xl'}`} style={{ width: size, height: size }} />
   }
   if (item.image_url) {
-    return <img src={item.image_url} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-full object-cover ring-2 ring-ink/10" style={{ width: size, height: size }} />
+    return <img src={item.image_url} alt="" draggable={false} width={size} height={size} loading="lazy" className="shrink-0 rounded-full object-cover ring-2 ring-ink/10" style={{ width: size, height: size }} />
   }
   const c2 = item.color2 ?? item.color
   const shine = item.finish === 'metal' || item.finish === 'tornasolada' ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.75)'
