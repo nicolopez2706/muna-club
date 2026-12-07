@@ -12,8 +12,8 @@ export default function Footer() {
         </div>
         <div className="space-y-2">
           <h3 className="font-display text-xl text-yellow">Hablemos</h3>
-          <a className="block hover:underline" href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp</a>
-          <a className="block hover:underline" href={`mailto:${c.email}`}>Escribinos por email</a>
+          <a className="block hover:underline" href={`https://wa.me/${String(c.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent('¡Hola! Te escribo desde la página de Muna Club 🐾 Quería consultarte por un collar.')}`} target="_blank" rel="noreferrer">WhatsApp</a>
+          <a className="block hover:underline" href={`mailto:${c.email}?subject=${encodeURIComponent('Consulta desde la web de Muna Club')}&body=${encodeURIComponent('¡Hola! Te escribo desde la página de Muna Club. Quería consultarte por un collar.\n\n')}`}>Escribinos por email</a>
           {c.instagram && <a className="block hover:underline" href={`https://instagram.com/${c.instagram.replace('@', '')}`} target="_blank" rel="noreferrer">@{c.instagram.replace('@', '')}</a>}
           <p className="text-white/70">{c.city}</p>
         </div>

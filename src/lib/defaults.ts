@@ -101,12 +101,12 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
 export const DEFAULT_DESIGN: CollarDesign = {
   style: 'cuentas',
   neck_cm: 30,
-  pattern: ['seed-1', 'seed-27', 'seed-3', 'seed-24'],
+  pattern: [], // a new design starts empty: the customer adds every piece
   braid_colors: ['#E8178A', '#F7C81E'],
   dije: false,
   dije_color: '#FF87EB',
   dije_shape: 'hueso',
-  feature_ids: ['seed-35'],
+  feature_ids: [],
   engraving: '',
   notes: '',
 }

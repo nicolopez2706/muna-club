@@ -1,10 +1,10 @@
-import { ContactShadows, Environment, Float, Lightformer, PresentationControls } from '@react-three/drei'
+import { ContactShadows, Environment, Float, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { BRAND } from '../lib/defaults'
 import type { CatalogItem, CollarDesign } from '../lib/types'
-import { Collar, RING_R } from './Collar'
+import { Collar } from './Collar'
 import { beadMaterial, sphereGeo } from './materials'
 
 export type Focus = 'hero' | 'all' | 'front' | 'side' | 'top' | 'dije'
@@ -18,8 +18,9 @@ const TARGETS: Record<Focus, { pos: [number, number, number]; rot: [number, numb
   dije: { pos: [0, 1.15, 0], rot: [-0.55, 0, 0], scale: 0.92 },
 }
 
-function Rig({ focus, spin, offset = [0, 0], children }: { focus: Focus; spin: boolean; offset?: [number, number]; children: React.ReactNode }) {
+function Rig({ focus, spin, offset = [0, 0], orbit, children }: { focus: Focus; spin: boolean; offset?: [number, number]; orbit: boolean; children: React.ReactNode }) {
   const ref = useRef<THREE.Group>(null)
+  const rot = useRef<THREE.Group>(null)
   const spinRef = useRef(0)
   const viewport = useThree((s) => s.viewport)
   // keep the whole collar inside narrow canvases (phones, side panels)
@@ -28,7 +29,8 @@ function Rig({ focus, spin, offset = [0, 0], children }: { focus: Focus; spin: b
   const oy = offset[1] * viewport.height
   useFrame(({ clock, pointer }, dt) => {
     const g = ref.current
-    if (!g) return
+    const r = rot.current
+    if (!g || !r) return
     const t = TARGETS[focus]
     const k = 1 - Math.pow(0.02, dt) // frame-rate independent smoothing
     g.position.lerp(new THREE.Vector3(t.pos[0] * fit + ox, t.pos[1] * fit + oy, t.pos[2]), k)
@@ -38,10 +40,83 @@ function Rig({ focus, spin, offset = [0, 0], children }: { focus: Focus; spin: b
     if (spin) spinRef.current = Math.sin(clock.elapsedTime * 0.45) * 0.95
     else spinRef.current = THREE.MathUtils.lerp(spinRef.current, Math.round(spinRef.current / (Math.PI * 2)) * Math.PI * 2, k)
     const sway = focus === 'front' ? Math.sin(clock.elapsedTime * 0.8) * 0.18 : Math.sin(clock.elapsedTime * 0.5) * 0.22
-    g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, t.rot[0] + pointer.y * 0.12, k)
-    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, t.rot[1] + (spin ? 0 : sway) + pointer.x * 0.25, k)
+    r.rotation.x = THREE.MathUtils.lerp(r.rotation.x, t.rot[0] + pointer.y * 0.12, k)
+    r.rotation.y = THREE.MathUtils.lerp(r.rotation.y, t.rot[1] + (spin ? 0 : sway) + pointer.x * 0.25, k)
     // spin like a turntable around the collar's own axis, so it never turns edge-on
-    g.rotation.z = THREE.MathUtils.lerp(g.rotation.z, t.rot[2] + spinRef.current, k)
+    r.rotation.z = THREE.MathUtils.lerp(r.rotation.z, t.rot[2] + spinRef.current, k)
+  })
+  // position and size here; the hand turns it around its own centre (screen axes); then its pose
+  return (
+    <group ref={ref}>
+      <Orbit enabled={orbit}>
+        <group ref={rot}>{children}</group>
+      </Orbit>
+    </group>
+  )
+}
+
+/**
+ * Turn the collar with a finger or the mouse, all the way round, from anywhere on the stage.
+ * Plain pointer events (works on iPad / iPhone Safari): a sideways swipe turns it, and once you
+ * hold it you can also tip it up and down; a vertical swipe on a phone still scrolls the page.
+ */
+function Orbit({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
+  const ref = useRef<THREE.Group>(null)
+  const gl = useThree((s) => s.gl)
+  const st = useRef({ yaw: 0, pitch: 0, vy: 0, vp: 0, down: false, x: 0, y: 0 })
+  useEffect(() => {
+    if (!enabled) return
+    const el = gl.domElement
+    el.style.touchAction = 'pan-y'
+    el.style.cursor = 'grab'
+    const down = (e: PointerEvent) => {
+      const s = st.current
+      s.down = true
+      s.x = e.clientX
+      s.y = e.clientY
+      s.vy = s.vp = 0
+      el.style.cursor = 'grabbing'
+    }
+    const move = (e: PointerEvent) => {
+      const s = st.current
+      if (!s.down) return
+      const dx = (e.clientX - s.x) / el.clientWidth
+      const dy = (e.clientY - s.y) / el.clientHeight
+      s.x = e.clientX
+      s.y = e.clientY
+      s.vy = dx * 6.5
+      s.vp = dy * 5
+      s.yaw += s.vy
+      s.pitch = THREE.MathUtils.clamp(s.pitch + s.vp, -1.45, 1.45)
+    }
+    const up = () => {
+      st.current.down = false
+      el.style.cursor = 'grab'
+    }
+    el.addEventListener('pointerdown', down)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+  }, [enabled, gl])
+  useFrame((_, dt) => {
+    const g = ref.current
+    const s = st.current
+    if (!g) return
+    if (!s.down) {
+      // a little momentum after letting go, then it eases back to its pose
+      s.yaw += s.vy
+      s.vy *= Math.pow(0.04, dt)
+      s.vp = 0
+      s.pitch *= Math.pow(0.3, dt)
+    }
+    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, s.yaw, 1 - Math.pow(0.0005, dt))
+    g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, s.pitch, 1 - Math.pow(0.0005, dt))
   })
   return <group ref={ref}>{children}</group>
 }
@@ -108,20 +183,11 @@ export default function CollarStage({ design, byId, focus = 'all', spin = false,
           </Environment>
         </Suspense>
         {confetti && <Confetti offset={offset} />}
-        <PresentationControls enabled={interactive} global={false} cursor snap={false} speed={1.6} polar={[-0.6, 0.6]} azimuth={[-Infinity, Infinity]}>
-          <Rig focus={focus} spin={spin} offset={offset}>
+        <Rig focus={focus} spin={spin} offset={offset} orbit={interactive}>
             <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.5}>
               <Collar design={design} byId={byId} phone={phone} />
-              {/* invisible grab area: drag anywhere on the collar, not only on a bead */}
-              {interactive && (
-                <mesh>
-                  <circleGeometry args={[RING_R + 0.45, 48]} />
-                  <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
-                </mesh>
-              )}
             </Float>
           </Rig>
-        </PresentationControls>
         {shadow && <ContactShadows position={[0, -2.35, 0]} opacity={0.28} scale={9} blur={2.6} far={4} color="#7a2f6b" />}
       </Canvas>
     </div>

@@ -3,6 +3,10 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { DEMO_MODE } from '../lib/supabase'
 import { useApp } from '../store/app'
+import { useDesign } from '../store/design'
+
+// "Diseñar collar" always starts a new, empty design
+const fresh = () => useDesign.getState().reset()
 import Logo from './Logo'
 
 export default function Navbar() {
@@ -51,7 +55,7 @@ export default function Navbar() {
             <NavLink to={user ? '/cuenta' : '/ingresar'} className="btn btn-ghost btn-sm">
               {user ? 'Mi cuenta' : 'Ingresar'}
             </NavLink>
-            <Link to="/disenar" className="btn btn-primary btn-sm">
+            <Link to="/disenar" onClick={fresh} className="btn btn-primary btn-sm">
               Diseñar collar
             </Link>
           </div>
@@ -73,7 +77,7 @@ export default function Navbar() {
                   </motion.div>
                 ))}
                 <div className="mt-4 flex flex-wrap gap-3">
-                  <Link to="/disenar" className="btn btn-yellow">Diseñar collar</Link>
+                  <Link to="/disenar" onClick={fresh} className="btn btn-yellow">Diseñar collar</Link>
                   <Link to={user ? '/cuenta' : '/ingresar'} className="btn btn-ghost">{user ? 'Mi cuenta' : 'Ingresar'}</Link>
                   {isAdmin && <Link to="/admin" className="btn btn-ghost">Admin</Link>}
                 </div>

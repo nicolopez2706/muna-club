@@ -53,6 +53,7 @@ export default function Account() {
   }
 
   function designFor(p: Pet) {
+    useDesign.getState().reset()
     setPet(p.id)
     if (p.neck_cm) setDesign({ neck_cm: p.neck_cm })
     setStep(1)

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Blobs from '../components/Blobs'
 import { MarkM } from '../components/Logo'
 import Marquee from '../components/Marquee'
@@ -8,6 +8,9 @@ import Swatch, { finishName } from '../components/Swatch'
 import { BRAID_COLORS, DIJE_COLORS, DEFAULT_DESIGN } from '../lib/defaults'
 import type { CatalogCategory, CatalogItem, CollarDesign } from '../lib/types'
 import { useApp } from '../store/app'
+import { useDesign } from '../store/design'
+import PatternTray from '../components/PatternTray'
+import { toast } from '../components/Toast'
 
 const CollarStage = lazy(() => import('../three/CollarStage'))
 
@@ -101,7 +104,7 @@ function Hero() {
             {h.subtitle}
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }} className="mt-8 flex flex-wrap gap-3">
-            <Link to="/disenar" className="btn btn-primary text-lg">
+            <Link to="/disenar" onClick={() => useDesign.getState().reset()} className="btn btn-primary text-lg">
               {h.cta} <span aria-hidden>→</span>
             </Link>
             <Link to="/#como" className="btn btn-ghost text-lg">
@@ -200,18 +203,33 @@ const TABS: { key: CatalogCategory; label: string; hint: string }[] = [
 
 function Pieces() {
   const { catalog, catalogById } = useApp()
+  const nav = useNavigate()
   const [tab, setTab] = useState<CatalogCategory>('cuenta')
-  const [hover, setHover] = useState<CatalogItem | null>(null)
+  // everything you tap stays: cuentas and pases go in the row, pasantes in the middle
+  const [pattern, setPattern] = useState<string[]>([])
+  const [features, setFeatures] = useState<string[]>([])
+  const [last, setLast] = useState<CatalogItem | null>(null)
   const items = catalog.filter((i) => i.active && i.category === tab)
-  const preview = useMemo<CollarDesign>(() => {
-    const it = hover ?? items[0]
-    // shown on a full braided collar, so the piece reads in context
-    const base: CollarDesign = { ...DEFAULT_DESIGN, style: 'trenzado', braid_colors: ['#E8178A', '#F7B6CF'], feature_ids: [] }
-    if (!it) return base
-    if (it.category === 'pasante') return { ...base, pattern: ['seed-1', 'seed-3', 'seed-1', 'seed-3'], feature_ids: [it.id, it.id, it.id] }
-    if (it.category === 'pase') return { ...base, pattern: Array.from({ length: 9 }, (_, i) => (i % 2 ? 'seed-1' : it.id)) }
-    return { ...base, pattern: Array.from({ length: 8 }, () => it.id) }
-  }, [hover, items])
+  const preview = useMemo<CollarDesign>(() => ({ ...DEFAULT_DESIGN, style: 'trenzado', braid_colors: ['#E8178A', '#F7B6CF'], pattern, feature_ids: features }), [pattern, features])
+  const count = (id: string) => pattern.filter((x) => x === id).length + features.filter((x) => x === id).length
+
+  const add = (it: CatalogItem) => {
+    if (it.category === 'pasante') {
+      if (features.length >= 3) return toast('Hasta 3 pasantes', 'error')
+      setFeatures([...features, it.id])
+    } else {
+      if (pattern.length >= 10) return toast('Hasta 10 mostacillas', 'error')
+      setPattern([...pattern, it.id])
+    }
+    setLast(it)
+  }
+  const build = () => {
+    const d = useDesign.getState()
+    d.reset()
+    d.set({ pattern, feature_ids: features })
+    nav('/disenar')
+  }
+  const total = pattern.length + features.length
 
   return (
     <section id="piezas" className="relative scroll-mt-24 overflow-hidden border-y-2 border-ink bg-ink py-24 text-white">
@@ -220,20 +238,43 @@ function Pieces() {
           <h2 className="h-display text-5xl font-bold md:text-7xl">
             Cada pieza, <span className="text-yellow">elegida</span> a mano
           </h2>
-          <p className="mt-4 max-w-md text-lg text-white/70">Tocá una pieza para verla en el collar.</p>
-          <div className="relative -mx-4 mt-2 h-[360px] md:-mx-16 md:h-[480px]">
+          <p className="mt-4 max-w-md text-lg text-white/70">Tocá las piezas y se van sumando al collar.</p>
+          <div className="relative -mx-4 mt-2 h-[340px] md:-mx-16 md:h-[440px]">
             <div className="absolute inset-[15%] rounded-full bg-pink/30 blur-3xl" />
             <Suspense fallback={<StageFallback />}>
-              <CollarStage className="relative size-full" design={preview} byId={catalogById} focus="front" shadow={false} />
+              <CollarStage className="relative size-full" design={preview} byId={catalogById} focus={total ? 'front' : 'all'} shadow={false} />
             </Suspense>
             <AnimatePresence mode="wait">
-              {(hover ?? items[0]) && (
-                <motion.div key={(hover ?? items[0])!.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white px-4 py-2 font-display text-ink">
-                  {(hover ?? items[0])!.name}
+              {last && (
+                <motion.div key={`${last.id}-${total}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white px-4 py-2 font-display whitespace-nowrap text-ink">
+                  + {last.name}
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
+          {total > 0 && (
+            <div className="rounded-2xl bg-white/10 p-3">
+              <div className="flex items-center justify-between text-sm font-bold">
+                <span>
+                  Tu selección · {pattern.length}/10 mostacillas{features.length ? ` · ${features.length} pasante${features.length > 1 ? 's' : ''}` : ''}
+                </span>
+                <button
+                  onClick={() => {
+                    setPattern([])
+                    setFeatures([])
+                    setLast(null)
+                  }}
+                  className="text-white/60 hover:text-white"
+                >
+                  Borrar todo
+                </button>
+              </div>
+              <PatternTray pattern={[...pattern.slice(0, Math.ceil(pattern.length / 2)), ...features, ...pattern.slice(Math.ceil(pattern.length / 2))]} byId={catalogById} onChange={(row) => {
+                setFeatures(row.filter((id) => catalogById[id]?.category === 'pasante'))
+                setPattern(row.filter((id) => catalogById[id]?.category !== 'pasante'))
+              }} />
+            </div>
+          )}
         </div>
         <div>
           <div className="flex flex-wrap gap-2">
@@ -246,33 +287,36 @@ function Pieces() {
           <p className="mt-4 text-white/70">{TABS.find((t) => t.key === tab)?.hint}</p>
           <motion.div layout className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <AnimatePresence mode="popLayout">
-              {items.map((it, i) => (
-                <motion.button
-                  layout
-                  key={it.id}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  transition={{ delay: i * 0.02 }}
-                  onMouseEnter={() => setHover(it)}
-                  onFocus={() => setHover(it)}
-                  onClick={() => setHover(it)}
-                  className={`group flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${hover?.id === it.id ? 'border-pink bg-white/10' : 'border-white/15 hover:border-white/50'}`}
-                >
-                  <span className="transition group-hover:animate-wiggle">
-                    <Swatch item={it} size={44} />
-                  </span>
-                  <span>
-                    <span className="block leading-tight font-semibold">{it.name.replace(/^(Pase|Pasante) /, '')}</span>
-                    {it.finish && <span className="text-xs text-white/50">{finishName(it.finish)}</span>}
-                  </span>
-                </motion.button>
-              ))}
+              {items.map((it, i) => {
+                const n = count(it.id)
+                return (
+                  <motion.button
+                    layout
+                    key={it.id}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    whileTap={{ scale: 0.95 }}
+                    transition={{ delay: i * 0.02 }}
+                    onClick={() => add(it)}
+                    className={`group relative flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${n ? 'border-pink bg-white/10' : 'border-white/15 hover:border-white/50'}`}
+                  >
+                    <span className="transition group-hover:animate-wiggle">
+                      <Swatch item={it} size={44} />
+                    </span>
+                    <span>
+                      <span className="block leading-tight font-semibold">{it.name.replace(/^(Pase|Pasante) /, '')}</span>
+                      {it.finish && <span className="text-xs text-white/50">{finishName(it.finish)}</span>}
+                    </span>
+                    {n > 0 && <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-pink text-xs font-bold text-ink ring-2 ring-ink">{n}</span>}
+                  </motion.button>
+                )
+              })}
             </AnimatePresence>
           </motion.div>
-          <Link to="/disenar" className="btn btn-yellow mt-10">
-            Armar el mío →
-          </Link>
+          <button onClick={build} className="btn btn-yellow mt-10">
+            {total ? 'Armar el mío con esto →' : 'Armar el mío →'}
+          </button>
         </div>
       </div>
     </section>
@@ -331,7 +375,7 @@ function Cta() {
       <motion.div initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true }} className="card mx-auto max-w-5xl bg-yellow p-10 text-center md:p-16">
         <h2 className="h-display text-5xl font-bold md:text-7xl">¿Armamos el collar de tu mascota?</h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-ink/75">Creá tu cuenta, sumá a tu mascota y diseñalo en 3D. Tu pedido nos llega al instante.</p>
-        <Link to="/disenar" className="btn btn-primary mt-8 text-xl">
+        <Link to="/disenar" onClick={() => useDesign.getState().reset()} className="btn btn-primary mt-8 text-xl">
           Empezar ahora ✨
         </Link>
       </motion.div>
