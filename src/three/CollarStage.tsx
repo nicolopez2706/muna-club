@@ -4,15 +4,15 @@ import { Suspense, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { BRAND } from '../lib/defaults'
 import type { CatalogItem, CollarDesign } from '../lib/types'
-import { Collar } from './Collar'
+import { Collar, RING_R } from './Collar'
 import { beadMaterial, sphereGeo } from './materials'
 
 export type Focus = 'hero' | 'all' | 'front' | 'side' | 'top'
 
 const TARGETS: Record<Focus, { pos: [number, number, number]; rot: [number, number, number]; scale: number }> = {
-  hero: { pos: [0, 0, 0], rot: [-0.42, 0, 0], scale: 1 },
-  all: { pos: [0, 0.05, 0], rot: [-0.3, 0, 0], scale: 1 },
-  front: { pos: [0, 1.55, 0.4], rot: [-0.12, 0, 0], scale: 1.75 },
+  hero: { pos: [0, 0.1, 0], rot: [-0.85, 0, 0], scale: 1.05 },
+  all: { pos: [0, 0.15, 0], rot: [-0.8, 0, 0], scale: 1.05 },
+  front: { pos: [0, 1.05, -2.0], rot: [-1.2, 0, 0], scale: 1.75 },
   side: { pos: [0.2, 0.1, 0], rot: [-0.55, 0.75, 0.1], scale: 1.12 },
   top: { pos: [0, -0.2, 0], rot: [-1.05, 0, 0], scale: 1.05 },
 }
@@ -37,8 +37,9 @@ function Rig({ focus, spin, offset = [0, 0], children }: { focus: Focus; spin: b
     else spinRef.current = THREE.MathUtils.lerp(spinRef.current, Math.round(spinRef.current / (Math.PI * 2)) * Math.PI * 2, k)
     const sway = focus === 'front' ? Math.sin(clock.elapsedTime * 0.8) * 0.18 : Math.sin(clock.elapsedTime * 0.5) * 0.22
     g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, t.rot[0] + pointer.y * 0.12, k)
-    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, t.rot[1] + spinRef.current + (spin ? 0 : sway) + pointer.x * 0.25, k)
-    g.rotation.z = THREE.MathUtils.lerp(g.rotation.z, t.rot[2], k)
+    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, t.rot[1] + (spin ? 0 : sway) + pointer.x * 0.25, k)
+    // spin like a turntable around the collar's own axis, so it never turns edge-on
+    g.rotation.z = THREE.MathUtils.lerp(g.rotation.z, t.rot[2] + spinRef.current, k)
   })
   return <group ref={ref}>{children}</group>
 }
@@ -103,10 +104,17 @@ export default function CollarStage({ design, byId, focus = 'all', spin = false,
           </Environment>
         </Suspense>
         {confetti && <Confetti offset={offset} />}
-        <PresentationControls enabled={interactive} global={false} cursor snap speed={1.4} polar={[-0.5, 0.6]} azimuth={[-Infinity, Infinity]}>
+        <PresentationControls enabled={interactive} global={false} cursor snap={false} speed={1.6} polar={[-0.6, 0.6]} azimuth={[-Infinity, Infinity]}>
           <Rig focus={focus} spin={spin} offset={offset}>
             <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.5}>
               <Collar design={design} byId={byId} />
+              {/* invisible grab area: drag anywhere on the collar, not only on a bead */}
+              {interactive && (
+                <mesh>
+                  <circleGeometry args={[RING_R + 0.45, 48]} />
+                  <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
+                </mesh>
+              )}
             </Float>
           </Rig>
         </PresentationControls>

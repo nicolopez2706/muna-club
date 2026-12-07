@@ -104,9 +104,6 @@ function Hero() {
           </motion.div>
         </motion.div>
         <div className="relative order-1 h-[46vh] min-h-[300px] md:order-2 md:h-[600px]">
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.1, type: 'spring' }} className="absolute right-2 bottom-4 hidden rotate-6 rounded-2xl border-2 border-ink bg-teal px-3 py-2 font-display text-sm sm:block">
-            arrastralo y giralo ↺
-          </motion.div>
         </div>
       </div>
     </section>

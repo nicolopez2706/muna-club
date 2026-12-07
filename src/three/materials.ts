@@ -5,7 +5,7 @@ import type { CatalogItem, Finish } from '../lib/types'
 const cache = new Map<string, THREE.Material>()
 
 /** One physical material per (finish, colour) pair, shared by every bead that uses it. */
-export function beadMaterial(finish: Finish | null | undefined, color: string, vertexColors = false): THREE.Material {
+export function beadMaterial(finish: Finish | 'acrilico' | null | undefined, color: string, vertexColors = false): THREE.Material {
   const key = `${finish}|${color}|${vertexColors}`
   const hit = cache.get(key)
   if (hit) return hit
@@ -17,7 +17,7 @@ export function beadMaterial(finish: Finish | null | undefined, color: string, v
       m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 1, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.35, iridescence: 0.35, iridescenceIOR: 1.5 })
       break
     case 'perla':
-      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 1, sheenColor: new THREE.Color('#fff4e0'), iridescence: 0.55, iridescenceIOR: 1.6, iridescenceThicknessRange: [200, 600] })
+      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 1, sheenColor: new THREE.Color('#fff1dc'), sheenRoughness: 0.3, iridescence: 0.7, iridescenceIOR: 1.45, iridescenceThicknessRange: [250, 650] })
       break
     case 'tornasolada':
       m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.12, metalness: 0.25, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 820] })
@@ -26,10 +26,16 @@ export function beadMaterial(finish: Finish | null | undefined, color: string, v
       m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.16, metalness: 1, clearcoat: 0.6 })
       break
     case 'metalizada':
-      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.38, clearcoat: 1, ior: 1.5, depthWrite: false })
+      // clear glass shell over a metallic core
+      m = new THREE.MeshPhysicalMaterial({ ...base, color: c.clone().lerp(new THREE.Color('#ffffff'), 0.6), roughness: 0.04, metalness: 0, transmission: 1, thickness: 0.35, ior: 1.52, clearcoat: 1, attenuationColor: c, attenuationDistance: 1.2 })
       break
     case 'translucida':
-      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.08, transparent: true, opacity: 0.62, clearcoat: 1, depthWrite: false })
+      // amber-like glass: light passes through and picks up the colour
+      m = new THREE.MeshPhysicalMaterial({ ...base, color: c.clone().lerp(new THREE.Color('#ffffff'), 0.35), roughness: 0.06, transmission: 1, thickness: 0.6, ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.03, attenuationColor: c, attenuationDistance: 0.35, specularIntensity: 1 })
+      break
+    case 'acrilico':
+      // the slider charms: thick glossy resin
+      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.04, ior: 1.5, specularIntensity: 0.9, sheen: 0.25, sheenColor: c.clone().offsetHSL(0, 0, 0.25) })
       break
     case 'mate':
       m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.85, sheen: 0.4, sheenColor: c.clone().offsetHSL(0, 0, 0.2) })
@@ -39,7 +45,7 @@ export function beadMaterial(finish: Finish | null | undefined, color: string, v
       break
     case 'plastica':
     default:
-      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.15 })
+      m = new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, specularIntensity: 0.8 })
   }
   cache.set(key, m)
   return m
@@ -162,9 +168,54 @@ export function motifGeo(shape: CatalogItem['shape']) {
   const key = `motif|${shape}`
   if (!geoCache.has(key)) {
     const shapes = shape === 'corazon' ? [heartShape()] : shape === 'flor' ? [flowerShape()] : shape === 'variado' || shape === 'huella' ? pawShapes() : [starShape()]
-    const g = new THREE.ExtrudeGeometry(shapes, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 4, curveSegments: 24 })
+    const g = new THREE.ExtrudeGeometry(shapes, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.05, bevelSegments: 8, curveSegments: 32 })
     g.center()
     geoCache.set(key, g)
   }
   return geoCache.get(key)!
+}
+
+let fiber: THREE.CanvasTexture | null = null
+/** fine diagonal weave of a nylon paracord sheath, used as a bump map */
+function fiberTexture() {
+  if (fiber || typeof document === 'undefined') return fiber
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const g = c.getContext('2d')!
+  g.fillStyle = '#808080'
+  g.fillRect(0, 0, 128, 128)
+  for (let i = -128; i < 256; i += 8) {
+    for (const [dir, shade] of [[1, '#d0d0d0'], [-1, '#404040']] as const) {
+      g.strokeStyle = shade
+      g.lineWidth = 3
+      g.beginPath()
+      g.moveTo(i, 0)
+      g.lineTo(i + dir * 128, 128)
+      g.stroke()
+    }
+  }
+  fiber = new THREE.CanvasTexture(c)
+  fiber.wrapS = fiber.wrapT = THREE.RepeatWrapping
+  fiber.repeat.set(14, 2)
+  return fiber
+}
+
+/** paracord: matte woven nylon with a soft sheen */
+export function cordMaterial(color: string, core = false): THREE.Material {
+  const key = `cord|${color}|${core}`
+  const hit = cache.get(key)
+  if (hit) return hit
+  const c = new THREE.Color(color)
+  const tex = fiberTexture()
+  const m = new THREE.MeshPhysicalMaterial({
+    color: core ? c.clone().multiplyScalar(0.32) : c,
+    roughness: 0.62,
+    sheen: 1,
+    sheenRoughness: 0.45,
+    sheenColor: c.clone().lerp(new THREE.Color('#ffffff'), 0.35),
+    bumpMap: tex ?? undefined,
+    bumpScale: 0.6,
+  })
+  cache.set(key, m)
+  return m
 }
