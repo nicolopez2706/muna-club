@@ -1,27 +1,15 @@
-import { lazy, Suspense } from 'react'
 import type { Pet } from '../lib/types'
-import { petKind } from '../three/PetModel'
-import { useApp } from '../store/app'
-import { useInView } from './useInView'
+import { MarkM } from './Logo'
 
-const PetStage = lazy(() => import('../three/PetStage'))
-const EMOJI = { perro: '🐶', gato: '🐱', otro: '🐾' } as const
-
-/** Live 3D portrait of the pet (breathing, looking around). Uses the photo when the owner uploaded one. */
+/** Pet photo, or the brand "M" tag in the pet's favourite colour with its initial. */
 export default function PetAvatar({ pet, className = '' }: { pet: Partial<Pet>; className?: string }) {
-  const byId = useApp((s) => s.catalogById)
-  const [ref, seen] = useInView<HTMLDivElement>()
   if (pet.photo_url) return <img src={pet.photo_url} alt="" className={`object-cover ${className}`} />
-  const fallback = <span className="grid size-full place-items-center text-3xl">{EMOJI[pet.species ?? 'perro']}</span>
+  const initial = (pet.name?.trim()[0] ?? '').toUpperCase()
   return (
-    <div ref={ref} className={`bg-gradient-to-b from-blush/60 to-yellow/50 ${className}`} style={{ background: pet.favorite_color ? `radial-gradient(circle at 50% 35%, white, ${pet.favorite_color}66)` : undefined }}>
-      {seen ? (
-        <Suspense fallback={fallback}>
-          <PetStage className="size-full" kind={petKind(pet.species, pet.size)} byId={byId} mood={['idle', 'happy']} framing="portrait" interactive={false} />
-        </Suspense>
-      ) : (
-        fallback
-      )}
+    <div className={`grid place-items-center bg-white ${className}`}>
+      <MarkM color={pet.favorite_color ?? 'var(--color-orange)'} className="size-[72%] transition-transform duration-500 hover:rotate-12">
+        {initial && <span className="relative mt-[12%] ml-[6%] font-display text-[1.6em] leading-none font-bold text-white drop-shadow-[0_2px_0_rgba(43,24,56,.35)]">{initial}</span>}
+      </MarkM>
     </div>
   )
 }

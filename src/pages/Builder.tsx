@@ -13,10 +13,8 @@ import type { CatalogItem, Pet } from '../lib/types'
 import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
 import type { Focus } from '../three/CollarStage'
-import { petKind } from '../three/PetModel'
 
 const CollarStage = lazy(() => import('../three/CollarStage'))
-const PetStage = lazy(() => import('../three/PetStage'))
 
 const STEPS: { key: string; label: string; focus: Focus }[] = [
   { key: 'pet', label: 'Mascota', focus: 'all' },
@@ -62,7 +60,6 @@ export default function Builder() {
   const [addPet, setAddPet] = useState(false)
   const [filter, setFilter] = useState<string>('todas')
   const [busy, setBusy] = useState(false)
-  const [view, setView] = useState<'collar' | 'pet'>('collar')
   const nav = useNavigate()
 
   useEffect(() => {
@@ -117,9 +114,6 @@ export default function Builder() {
   }
 
   const current = STEPS[step]
-  useEffect(() => {
-    if (STEPS[step].key === 'review') setView('pet')
-  }, [step])
   const canNext = step !== 3 || design.style === 'trenzado' || design.pattern.length > 0
 
   return (
@@ -128,24 +122,12 @@ export default function Builder() {
       <div className="sticky top-[64px] z-10 h-[42vh] overflow-hidden border-b-2 border-ink bg-gradient-to-br from-pink via-blush to-yellow lg:top-[72px] lg:h-[calc(100vh-72px)] lg:border-r-2 lg:border-b-0">
         <div className="pointer-events-none absolute inset-0 opacity-40 [background:radial-gradient(circle_at_center,white_0,transparent_60%)]" />
         <Suspense fallback={null}>
-          {view === 'collar' ? (
-            <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} focus={current.focus} spin={current.key === 'review'} confetti={current.key === 'review'} />
-          ) : (
-            <PetStage className="relative size-full cursor-grab active:cursor-grabbing" kind={petKind(pet?.species, pet?.size)} design={design} byId={catalogById} mood={['happy', 'walk', 'idle', 'eat', 'idle']} />
-          )}
+          <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} focus={current.focus} spin={current.key === 'review'} confetti={current.key === 'review'} />
         </Suspense>
-        <div className="absolute top-3 right-3 flex rounded-full border-2 border-ink bg-white/90 p-1 text-sm font-bold backdrop-blur md:top-5 md:right-5">
-          {(['collar', 'pet'] as const).map((v) => (
-            <button key={v} onClick={() => setView(v)} className={`relative rounded-full px-3 py-1 transition ${view === v ? 'text-ink' : 'text-ink/50'}`}>
-              {view === v && <motion.span layoutId="stageview" className="absolute inset-0 rounded-full bg-yellow" />}
-              <span className="relative">{v === 'collar' ? 'Collar' : `Puesto${pet ? ` en ${pet.name}` : ''}`}</span>
-            </button>
-          ))}
-        </div>
-        <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full border-2 border-ink bg-white/90 px-3 py-1.5 font-display text-sm backdrop-blur md:top-5 md:bottom-auto md:left-5 md:text-base">
+        <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full border-2 border-ink bg-white/90 px-3 py-1.5 font-display text-sm backdrop-blur md:top-5 md:left-5 md:text-base">
           {pet ? speciesEmoji(pet.species) : '✨'} El collar de {petName}
         </div>
-        <div className="absolute right-3 bottom-3 hidden rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white sm:block md:right-5 md:bottom-5">
+        <div className="absolute right-3 bottom-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white md:right-5 md:bottom-5">
           {design.neck_cm} cm · {pieces.reduce((s, p) => s + p.qty, 0)} piezas
         </div>
       </div>

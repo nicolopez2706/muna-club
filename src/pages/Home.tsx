@@ -2,15 +2,14 @@ import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Blobs from '../components/Blobs'
+import { MarkM } from '../components/Logo'
 import Marquee from '../components/Marquee'
 import Swatch, { finishName } from '../components/Swatch'
-import { useInView } from '../components/useInView'
 import { BRAID_COLORS, DEFAULT_DESIGN } from '../lib/defaults'
 import type { CatalogCategory, CatalogItem, CollarDesign } from '../lib/types'
 import { useApp } from '../store/app'
 
 const CollarStage = lazy(() => import('../three/CollarStage'))
-const PetStage = lazy(() => import('../three/PetStage'))
 
 export function useMediaQuery(q: string) {
   const [m, setM] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
@@ -115,44 +114,47 @@ function Hero() {
 }
 
 
-const PETS = [
-  { kind: 'shiba', label: 'Perro chico o mediano' },
-  { kind: 'husky', label: 'Perro grande' },
-  { kind: 'cat', label: 'Gato' },
-] as const
+const B = `${import.meta.env.BASE_URL}brand/fotos/`
+const SHOTS = [
+  { src: 'post-club.webp', alt: 'Boston terrier sobre fondo lima: ¿estás listo para sumarte al club?', rot: -7 },
+  { src: 'collar-trenzado-balu.webp', alt: 'Collar trenzado rojo con chapita de hueso que dice BALU', rot: 4, main: true },
+  { src: 'post-lanzamiento.webp', alt: 'Perrito asomándose por un papel amarillo roto', rot: -3 },
+  { src: 'post-tranqui.webp', alt: 'Gato durmiendo: estamos preparando algo, vos tranqui', rot: 6 },
+  { src: 'post-personalidad.webp', alt: 'Salchicha en la cama: tu mascota tiene personalidad, que se note', rot: -5 },
+]
 
-function TryOn() {
-  const { catalog, catalogById } = useApp()
-  const [kind, setKind] = useState<(typeof PETS)[number]['kind']>('shiba')
-  const [design, setDesign] = useState<CollarDesign>(DEFAULT_DESIGN)
-  const [ref, seen] = useInView<HTMLDivElement>()
+function Personality() {
+  const area = useRef<HTMLDivElement>(null)
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-cream via-blush/40 to-cream py-20">
-      <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 md:grid-cols-[1fr_1.4fr] md:px-8">
-        <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
-          <h2 className="h-display text-5xl font-bold md:text-7xl">
-            Mirá cómo le <span className="text-orange">queda</span>
-          </h2>
-          <p className="mt-4 max-w-md text-lg text-ink/70">En el diseñador ves el collar puesto en tu mascota, moviéndose con ella. Probá acá con nuestros modelos.</p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {PETS.map((p) => (
-              <button key={p.kind} className="chip" data-on={kind === p.kind} onClick={() => setKind(p.kind)}>
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <button onClick={() => setDesign(randomDesign(catalog))} className="btn btn-yellow mt-6">
-            🎲 Probar otro collar
-          </button>
-        </motion.div>
-        <div ref={ref} className="relative -mx-4 h-[420px] md:mx-0 md:h-[560px]">
-          <div className="absolute inset-x-[15%] bottom-[10%] h-1/2 rounded-full bg-yellow/50 blur-3xl" />
-          {seen && (
-            <Suspense fallback={<StageFallback />}>
-              <PetStage key={kind} className="relative size-full cursor-grab active:cursor-grabbing" kind={kind} design={design} byId={catalogById} mood={['idle', 'walk', 'happy', 'walk', 'eat']} stroll />
-            </Suspense>
-          )}
+    <section className="relative overflow-hidden py-24">
+      <div className="mx-auto max-w-7xl px-4 md:px-8">
+        <div className="flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
+          <motion.h2 initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="h-display max-w-3xl text-5xl font-bold md:text-7xl">
+            Tu mascota tiene personalidad. <span className="text-orange">Que se note.</span>
+          </motion.h2>
+          <MarkM color="var(--color-pink)" className="hidden size-28 shrink-0 animate-wiggle md:inline-grid" />
         </div>
+        <p className="mt-4 max-w-xl text-lg text-ink/70">Cada collar sale de nuestras manos con su nombre, sus colores y su onda. Arrastrá las fotos 👇</p>
+      </div>
+      <div ref={area} className="relative mx-auto mt-10 flex max-w-7xl snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-8 md:h-[560px] md:snap-none md:overflow-visible md:px-8">
+        {SHOTS.map((p, i) => (
+          <motion.figure
+            key={p.src}
+            drag
+            dragConstraints={area}
+            dragElastic={0.2}
+            whileDrag={{ scale: 1.06, rotate: 0, zIndex: 30 }}
+            whileHover={{ y: -10, rotate: p.rot / 2 }}
+            initial={{ opacity: 0, y: 80, rotate: 0 }}
+            whileInView={{ opacity: 1, y: 0, rotate: p.rot }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ type: 'spring', stiffness: 120, damping: 16, delay: i * 0.08 }}
+            className={`card shrink-0 snap-center cursor-grab overflow-hidden bg-white p-2.5 active:cursor-grabbing md:absolute ${p.main ? 'w-72 md:top-6 md:left-[38%] md:z-10 md:w-[22rem]' : 'w-60 md:w-64'} ${['md:top-10 md:left-[3%]', '', 'md:top-24 md:left-[20%]', 'md:top-2 md:right-[18%]', 'md:top-28 md:right-[2%]'][i]}`}
+          >
+            <img src={B + p.src} alt={p.alt} draggable={false} loading="lazy" className="aspect-[4/5] w-full rounded-2xl object-cover select-none" />
+            {p.main && <figcaption className="px-2 pt-2.5 pb-1 font-display text-lg">Collar trenzado + chapita con nombre</figcaption>}
+          </motion.figure>
+        ))}
       </div>
     </section>
   )
@@ -339,7 +341,7 @@ export default function Home() {
       <Hero />
       <Marquee items={marquee} className="-rotate-1 bg-yellow" />
       <Steps />
-      <TryOn />
+      <Personality />
       <Pieces />
       <About />
       <Faq />

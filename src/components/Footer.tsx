@@ -1,5 +1,5 @@
 import { useApp } from '../store/app'
-import Logo from './Logo'
+import Logo, { MarkM } from './Logo'
 
 export default function Footer() {
   const c = useApp((s) => s.site.contact)
@@ -7,7 +7,7 @@ export default function Footer() {
     <footer className="relative mt-24 overflow-hidden border-t-2 border-ink bg-blue text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-3 md:px-8">
         <div>
-          <Logo light />
+          <Logo height={40} />
           <p className="mt-4 max-w-xs text-white/80">Collares hechos a mano, cuenta por cuenta, para mascotas con mucha personalidad.</p>
         </div>
         <div className="space-y-2">
@@ -18,7 +18,7 @@ export default function Footer() {
           <p className="text-white/70">{c.city}</p>
         </div>
         <div className="flex items-end md:justify-end">
-          <p className="font-display text-6xl leading-none text-pink md:text-8xl">muna<br />club__</p>
+          <MarkM color="var(--color-yellow)" className="size-32 animate-wiggle md:size-44" />
         </div>
       </div>
       <div className="border-t border-white/20 px-6 py-4 text-center text-sm text-white/60">© {new Date().getFullYear()} Muna Club · Hecho con amor en Córdoba</div>
