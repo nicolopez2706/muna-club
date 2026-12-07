@@ -10,6 +10,17 @@ import { useApp } from '../store/app'
 
 const CollarStage = lazy(() => import('../three/CollarStage'))
 
+export function useMediaQuery(q: string) {
+  const [m, setM] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(q)
+    const on = () => setM(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [q])
+  return m
+}
+
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 
 function randomDesign(items: CatalogItem[]): CollarDesign {
@@ -43,6 +54,7 @@ function Hero() {
   const y = useTransform(scrollYProgress, [0, 1], [0, 160])
   const rotate = useTransform(scrollYProgress, [0, 1], [0, -8])
   const [design, setDesign] = useState<CollarDesign>(DEFAULT_DESIGN)
+  const desktop = useMediaQuery('(min-width: 768px)')
   useEffect(() => {
     if (!catalog.length) return
     const t = setInterval(() => setDesign(randomDesign(catalog)), 6500)
@@ -52,8 +64,15 @@ function Hero() {
   return (
     <section ref={ref} className="grain relative overflow-hidden">
       <Blobs />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-4 px-4 pt-6 pb-10 md:grid-cols-[1.05fr_1fr] md:px-8 md:pt-10 md:pb-20">
-        <motion.div style={{ y }} className="order-2 md:order-1">
+      {/* full-bleed 3D layer: the collar floats over the page instead of sitting in a box */}
+      <div className="absolute inset-x-0 top-0 h-[62vh] min-h-[380px] [mask-image:linear-gradient(to_bottom,black_75%,transparent)] md:inset-0 md:h-auto md:[mask-image:none]">
+        <div className="absolute top-[18%] left-1/2 size-[60vw] max-h-[560px] max-w-[560px] -translate-x-1/2 rounded-full bg-yellow/60 blur-3xl md:left-[72%]" />
+        <Suspense fallback={<StageFallback />}>
+          <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} focus="hero" spin confetti shadow={false} offset={desktop ? [0.24, 0] : [0, 0.04]} />
+        </Suspense>
+      </div>
+      <div className="pointer-events-none relative mx-auto grid max-w-7xl items-center gap-4 px-4 pt-6 pb-10 md:min-h-[680px] md:grid-cols-[1.05fr_1fr] md:px-8 md:pt-10 md:pb-20">
+        <motion.div style={{ y }} className="order-2 md:order-1 [&_a]:pointer-events-auto">
           <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-4 py-1.5 text-sm font-bold">
             <span className="size-2.5 animate-pulse rounded-full bg-orange" /> {h.kicker}
           </motion.span>
@@ -83,11 +102,7 @@ function Hero() {
             </a>
           </motion.div>
         </motion.div>
-        <div className="relative order-1 h-[46vh] min-h-[320px] md:order-2 md:h-[640px]">
-          <div className="absolute inset-[12%] rounded-full bg-yellow/70 blur-3xl" />
-          <Suspense fallback={<StageFallback />}>
-            <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} focus="hero" spin confetti />
-          </Suspense>
+        <div className="relative order-1 h-[46vh] min-h-[300px] md:order-2 md:h-[600px]">
           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.1, type: 'spring' }} className="absolute right-2 bottom-4 hidden rotate-6 rounded-2xl border-2 border-ink bg-teal px-3 py-2 font-display text-sm sm:block">
             arrastralo y giralo ↺
           </motion.div>
@@ -153,13 +168,14 @@ function Pieces() {
             Cada pieza, <span className="text-yellow">elegida</span> a mano
           </h2>
           <p className="mt-4 max-w-md text-lg text-white/70">Pasá por encima de una pieza para verla en el collar.</p>
-          <div className="relative mt-6 h-[340px] rounded-[2rem] border-2 border-white/20 bg-gradient-to-br from-blue/40 via-pink/25 to-yellow/20 md:h-[440px]">
+          <div className="relative -mx-4 mt-2 h-[360px] md:-mx-16 md:h-[480px]">
+            <div className="absolute inset-[15%] rounded-full bg-pink/30 blur-3xl" />
             <Suspense fallback={<StageFallback />}>
-              <CollarStage className="size-full" design={preview} byId={catalogById} focus="side" />
+              <CollarStage className="relative size-full" design={preview} byId={catalogById} focus="side" shadow={false} />
             </Suspense>
             <AnimatePresence mode="wait">
               {(hover ?? items[0]) && (
-                <motion.div key={(hover ?? items[0])!.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute bottom-4 left-4 rounded-full bg-white px-4 py-2 font-display text-ink">
+                <motion.div key={(hover ?? items[0])!.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white px-4 py-2 font-display text-ink">
                   {(hover ?? items[0])!.name}
                 </motion.div>
               )}

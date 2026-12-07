@@ -17,18 +17,20 @@ const TARGETS: Record<Focus, { pos: [number, number, number]; rot: [number, numb
   top: { pos: [0, -0.2, 0], rot: [-1.05, 0, 0], scale: 1.05 },
 }
 
-function Rig({ focus, spin, children }: { focus: Focus; spin: boolean; children: React.ReactNode }) {
+function Rig({ focus, spin, offset = [0, 0], children }: { focus: Focus; spin: boolean; offset?: [number, number]; children: React.ReactNode }) {
   const ref = useRef<THREE.Group>(null)
   const spinRef = useRef(0)
   const viewport = useThree((s) => s.viewport)
   // keep the whole collar inside narrow canvases (phones, side panels)
-  const fit = Math.min(1, viewport.width / 4.3, viewport.height / 4.3)
+  const fit = Math.min(1, (viewport.width * (1 - Math.abs(offset[0]) * 1.6)) / 4.3, (viewport.height * (1 - Math.abs(offset[1]) * 1.6)) / 4.3)
+  const ox = offset[0] * viewport.width
+  const oy = offset[1] * viewport.height
   useFrame(({ clock, pointer }, dt) => {
     const g = ref.current
     if (!g) return
     const t = TARGETS[focus]
     const k = 1 - Math.pow(0.02, dt) // frame-rate independent smoothing
-    g.position.lerp(new THREE.Vector3(t.pos[0] * fit, t.pos[1] * fit, t.pos[2]), k)
+    g.position.lerp(new THREE.Vector3(t.pos[0] * fit + ox, t.pos[1] * fit + oy, t.pos[2]), k)
     const sc = t.scale * fit
     g.scale.lerp(new THREE.Vector3(sc, sc, sc), k)
     if (spin) spinRef.current += dt * 0.35
@@ -41,9 +43,10 @@ function Rig({ focus, spin, children }: { focus: Focus; spin: boolean; children:
   return <group ref={ref}>{children}</group>
 }
 
-function Confetti({ count = 18 }: { count?: number }) {
+function Confetti({ count = 18, offset = [0, 0] }: { count?: number; offset?: [number, number] }) {
   const viewport = useThree((s) => s.viewport)
-  const spread = Math.min(1, viewport.width / 4.6)
+  // keep the beads around the collar, away from text sitting beside it
+  const spread = Math.min(1.25, Math.max(0.6, (viewport.width * (1 - Math.abs(offset[0]) * 1.6)) / 4.6))
   const items = useMemo(() => {
     const colors = Object.values(BRAND)
     const finishes = ['nacarada', 'tornasolada', 'plastica', 'perla'] as const
@@ -51,7 +54,7 @@ function Confetti({ count = 18 }: { count?: number }) {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.4
       const r = 2.1 + Math.random() * 1.1
       return {
-        pos: [Math.cos(a) * r * spread, Math.sin(a) * r * 0.75, -1.2 - Math.random() * 1.8] as [number, number, number],
+        pos: [Math.cos(a) * r * spread, Math.sin(a) * r * 0.75 * Math.max(0.8, viewport.height / 4.6), -1.2 - Math.random() * 1.8] as [number, number, number],
         size: 0.14 + Math.random() * 0.22,
         color: colors[i % colors.length],
         finish: finishes[i % finishes.length],
@@ -60,13 +63,13 @@ function Confetti({ count = 18 }: { count?: number }) {
     })
   }, [count, spread])
   return (
-    <>
+    <group position={[offset[0] * viewport.width, offset[1] * viewport.height, 0]}>
       {items.map((b, i) => (
         <Float key={i} speed={b.speed} rotationIntensity={2} floatIntensity={2.2} position={b.pos}>
           <mesh geometry={sphereGeo()} material={beadMaterial(b.finish, b.color)} scale={b.size * 2} />
         </Float>
       ))}
-    </>
+    </group>
   )
 }
 
@@ -78,9 +81,12 @@ export interface CollarStageProps {
   confetti?: boolean
   interactive?: boolean
   className?: string
+  /** shifts the collar inside a full-bleed canvas, as a fraction of the canvas size */
+  offset?: [number, number]
+  shadow?: boolean
 }
 
-export default function CollarStage({ design, byId, focus = 'all', spin = false, confetti = false, interactive = true, className }: CollarStageProps) {
+export default function CollarStage({ design, byId, focus = 'all', spin = false, confetti = false, interactive = true, className, offset, shadow = true }: CollarStageProps) {
   return (
     <div className={className}>
       <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 0.2, 6.2], fov: 38 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
@@ -96,15 +102,15 @@ export default function CollarStage({ design, byId, focus = 'all', spin = false,
             <Lightformer form="ring" intensity={2} position={[2, 3, 5]} scale={2} color="#ffffff" />
           </Environment>
         </Suspense>
-        {confetti && <Confetti />}
+        {confetti && <Confetti offset={offset} />}
         <PresentationControls enabled={interactive} global={false} cursor snap speed={1.4} polar={[-0.5, 0.6]} azimuth={[-Infinity, Infinity]}>
-          <Rig focus={focus} spin={spin}>
+          <Rig focus={focus} spin={spin} offset={offset}>
             <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.5}>
               <Collar design={design} byId={byId} />
             </Float>
           </Rig>
         </PresentationControls>
-        <ContactShadows position={[0, -2.35, 0]} opacity={0.28} scale={9} blur={2.6} far={4} color="#7a2f6b" />
+        {shadow && <ContactShadows position={[0, -2.35, 0]} opacity={0.28} scale={9} blur={2.6} far={4} color="#7a2f6b" />}
       </Canvas>
     </div>
   )
