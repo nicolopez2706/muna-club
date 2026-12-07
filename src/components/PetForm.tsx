@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState, type FormEvent } from 'react'
 import { pets, uploadImage } from '../lib/api'
+import { BREEDS } from '../lib/breeds'
 import { BRAND, PERSONALITY_TAGS } from '../lib/defaults'
 import type { Pet, PetSize, Species } from '../lib/types'
 import PetAvatar from './PetAvatar'
@@ -79,7 +80,12 @@ export default function PetForm({ initial, onSaved, onCancel }: { initial?: Part
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="breed">Raza</label>
-          <input id="breed" className="input" placeholder="Mestizo, caniche, siamés…" value={p.breed ?? ''} onChange={(e) => set({ breed: e.target.value })} />
+          <input id="breed" list="breed-list" className="input" placeholder="Elegí o escribí la raza" value={p.breed ?? ''} onChange={(e) => set({ breed: e.target.value })} />
+          <datalist id="breed-list">
+            {BREEDS.filter((b) => b.species === (p.species === 'gato' ? 'gato' : 'perro')).map((b) => (
+              <option key={b.slug} value={b.name} />
+            ))}
+          </datalist>
         </div>
         <div>
           <label className="label" htmlFor="bday">Cumpleaños</label>
