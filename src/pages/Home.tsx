@@ -97,9 +97,9 @@ function Hero() {
             <Link to="/disenar" className="btn btn-primary text-lg">
               {h.cta} <span aria-hidden>→</span>
             </Link>
-            <a href="#como" className="btn btn-ghost text-lg">
+            <Link to="/#como" className="btn btn-ghost text-lg">
               Cómo funciona
-            </a>
+            </Link>
           </motion.div>
         </motion.div>
         <div className="relative order-1 h-[46vh] min-h-[300px] md:order-2 md:h-[600px]">

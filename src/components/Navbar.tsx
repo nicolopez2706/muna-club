@@ -37,9 +37,9 @@ export default function Navbar() {
           <Logo />
           <div className="hidden items-center gap-6 font-semibold lg:flex">
             {links.map((l) => (
-              <a key={l.to} href={l.to} className="relative after:absolute after:-bottom-1 after:left-0 after:h-1 after:w-0 after:rounded-full after:bg-pink after:transition-all hover:after:w-full">
+              <Link key={l.to} to={l.to} className="relative after:absolute after:-bottom-1 after:left-0 after:h-1 after:w-0 after:rounded-full after:bg-pink after:transition-all hover:after:w-full">
                 {l.label}
-              </a>
+              </Link>
             ))}
           </div>
           <div className="hidden items-center gap-3 md:flex">
@@ -68,9 +68,9 @@ export default function Navbar() {
             <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden border-b-2 border-ink bg-pink md:hidden">
               <div className="flex flex-col gap-1 px-6 py-6 font-display text-2xl">
                 {links.map((l, i) => (
-                  <motion.a key={l.to} href={l.to} onClick={() => setOpen(false)} initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.05 }} className="py-1.5">
-                    {l.label}
-                  </motion.a>
+                  <motion.div key={l.to} onClick={() => setOpen(false)} initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.05 }} className="py-1.5">
+                    <Link to={l.to}>{l.label}</Link>
+                  </motion.div>
                 ))}
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Link to="/disenar" className="btn btn-yellow">Diseñar collar</Link>

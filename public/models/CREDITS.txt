@@ -1,0 +1,2 @@
+cat.glb, husky.glb, shiba.glb: animated animals by Quaternius (quaternius.com), CC0 1.0 public domain.
+Taken from the @netforge/asset-library-files npm package (CC0 art).
