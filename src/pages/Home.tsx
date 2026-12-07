@@ -220,11 +220,11 @@ function Pieces() {
           <h2 className="h-display text-5xl font-bold md:text-7xl">
             Cada pieza, <span className="text-yellow">elegida</span> a mano
           </h2>
-          <p className="mt-4 max-w-md text-lg text-white/70">Pasá por encima de una pieza para verla en el collar.</p>
+          <p className="mt-4 max-w-md text-lg text-white/70">Tocá una pieza para verla en el collar.</p>
           <div className="relative -mx-4 mt-2 h-[360px] md:-mx-16 md:h-[480px]">
             <div className="absolute inset-[15%] rounded-full bg-pink/30 blur-3xl" />
             <Suspense fallback={<StageFallback />}>
-              <CollarStage className="relative size-full" design={preview} byId={catalogById} focus="side" shadow={false} />
+              <CollarStage className="relative size-full" design={preview} byId={catalogById} focus="front" shadow={false} />
             </Suspense>
             <AnimatePresence mode="wait">
               {(hover ?? items[0]) && (

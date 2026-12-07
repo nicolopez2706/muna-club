@@ -195,7 +195,7 @@ export default function Builder() {
           )}
         </Suspense>
         {(
-          <div className="absolute top-14 left-3 z-10 flex rounded-full md:top-[68px] md:left-5 lg:top-5 lg:right-5 lg:left-auto border-2 border-ink bg-white/90 p-1 text-sm font-bold backdrop-blur">
+          <div className="absolute top-3 right-3 z-10 flex rounded-full sm:top-14 sm:right-auto sm:left-3 md:top-[68px] md:left-5 lg:top-5 lg:right-5 lg:left-auto border-2 border-ink bg-white/90 p-1 text-sm font-bold backdrop-blur">
             {(['collar', 'pet'] as const).map((v) => (
               <button key={v} onClick={() => setView(v)} className={`relative rounded-full px-3 py-1 transition ${view === v ? 'text-ink' : 'text-ink/50'}`}>
                 {view === v && <motion.span layoutId="stageview" className="absolute inset-0 rounded-full bg-yellow" />}
@@ -204,11 +204,11 @@ export default function Builder() {
             ))}
           </div>
         )}
-        <div className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full border-2 border-ink bg-white/90 px-3 py-1.5 font-display text-sm backdrop-blur md:top-5 md:left-5 md:text-base">
+        <div className="absolute top-3 left-3 z-10 hidden items-center gap-2 rounded-full sm:flex border-2 border-ink bg-white/90 px-3 py-1.5 font-display text-sm backdrop-blur md:top-5 md:left-5 md:text-base">
           {pet ? speciesEmoji(pet.species) : '✨'} El collar de {petName}
         </div>
         {view === 'pet' && photo && (
-          <label className="absolute top-[100px] left-3 z-10 cursor-pointer rounded-full bg-white/90 px-3 py-1 text-xs font-bold backdrop-blur md:top-[116px] md:left-5 lg:top-[68px] lg:right-5 lg:left-auto">
+          <label className="absolute top-14 right-3 z-10 cursor-pointer sm:top-[100px] sm:right-auto sm:left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold backdrop-blur md:top-[116px] md:left-5 lg:top-[68px] lg:right-5 lg:left-auto">
             {uploading ? 'Cargando…' : 'Cambiar foto'}
             <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => onPhoto(e.target.files?.[0])} />
           </label>

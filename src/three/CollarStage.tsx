@@ -34,7 +34,8 @@ function Rig({ focus, spin, offset = [0, 0], children }: { focus: Focus; spin: b
     g.position.lerp(new THREE.Vector3(t.pos[0] * fit + ox, t.pos[1] * fit + oy, t.pos[2]), k)
     const sc = t.scale * fit
     g.scale.lerp(new THREE.Vector3(sc, sc, sc), k)
-    if (spin) spinRef.current += dt * 0.35
+    // show it off by turning gently back and forth, so the front (beads and dije) always stays towards you
+    if (spin) spinRef.current = Math.sin(clock.elapsedTime * 0.45) * 0.95
     else spinRef.current = THREE.MathUtils.lerp(spinRef.current, Math.round(spinRef.current / (Math.PI * 2)) * Math.PI * 2, k)
     const sway = focus === 'front' ? Math.sin(clock.elapsedTime * 0.8) * 0.18 : Math.sin(clock.elapsedTime * 0.5) * 0.22
     g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, t.rot[0] + pointer.y * 0.12, k)

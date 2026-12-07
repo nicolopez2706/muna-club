@@ -122,6 +122,7 @@ export default function TryOn({
     }
   }
   const look = useLook(photo)
+  const [tune, setTune] = useState(false) // on phones the sliders fold away so they don't cover the photo
 
   useEffect(() => {
     const el = box.current
@@ -218,7 +219,10 @@ export default function TryOn({
         </div>
       </div>
       {/* fine tuning: size, turn and how much the neck tilts */}
-      <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-2xl bg-white/85 px-3 py-2 text-xs font-bold backdrop-blur md:inset-x-auto md:right-5 md:bottom-5 md:left-5">
+      <button onClick={() => setTune((v) => !v)} className="absolute right-3 bottom-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold backdrop-blur md:hidden">
+        {tune ? 'Listo' : 'Ajustar'}
+      </button>
+      <div className={`absolute inset-x-3 bottom-12 ${tune ? 'flex' : 'hidden'} flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-2xl bg-white/85 px-3 py-2 text-xs font-bold backdrop-blur md:inset-x-auto md:right-5 md:bottom-5 md:left-5 md:flex`}>
         <label className="flex items-center gap-2">
           Tamaño
           <input type="range" min={0.12} max={1.2} step={0.005} value={fit.size} onChange={(e) => setFit({ ...fit, size: Number(e.target.value) })} className="w-24 accent-pink" />
