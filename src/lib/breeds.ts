@@ -65,7 +65,10 @@ export function findBreed(text?: string | null): Breed | null {
   return BREEDS.find((b) => norm(b.name) === t || b.slug === t) ?? BREEDS.find((b) => norm(b.name).startsWith(t) || t.startsWith(norm(b.name).split(' ')[0])) ?? null
 }
 
-export function breedModel(text?: string | null): Breed | null {
-  const b = findBreed(text)
-  return b?.model ? b : null
+
+/** The breed we draw for a pet: what the customer typed, else a generic dog or cat. */
+export function petSlug(pet?: { breed?: string | null; species?: string | null } | null): string {
+  const b = findBreed(pet?.breed)
+  if (b) return b.slug
+  return pet?.species === 'gato' ? 'gato-comun' : 'mestizo'
 }

@@ -7,7 +7,7 @@ import PetForm, { speciesEmoji } from '../components/PetForm'
 import Swatch, { finishName } from '../components/Swatch'
 import { toast } from '../components/Toast'
 import { orders, pets as petsApi } from '../lib/api'
-import { breedModel } from '../lib/breeds'
+import { petSlug } from '../lib/breeds'
 import { BRAID_COLORS } from '../lib/defaults'
 import { estimate, money, pieceCounts, summarize } from '../lib/order'
 import type { CatalogItem, Pet } from '../lib/types'
@@ -16,7 +16,7 @@ import { useDesign } from '../store/design'
 import type { Focus } from '../three/CollarStage'
 
 const CollarStage = lazy(() => import('../three/CollarStage'))
-const BreedStage = lazy(() => import('../three/BreedStage'))
+const PetStage = lazy(() => import('../three/pets/PetStage'))
 
 const STEPS: { key: string; label: string; focus: Focus }[] = [
   { key: 'pet', label: 'Mascota', focus: 'all' },
@@ -70,7 +70,7 @@ export default function Builder() {
   }, [user])
 
   const pet = myPets.find((p) => p.id === petId) ?? null
-  const breed = breedModel(pet?.breed)
+  const breed = pet ? petSlug(pet) : null
   const [view, setView] = useState<'collar' | 'pet'>('collar')
   const petName = pet?.name ?? 'tu mascota'
   const active = catalog.filter((i) => i.active)
@@ -127,7 +127,7 @@ export default function Builder() {
         <div className="pointer-events-none absolute inset-0 opacity-40 [background:radial-gradient(circle_at_center,white_0,transparent_60%)]" />
         <Suspense fallback={null}>
           {view === 'pet' && breed ? (
-            <BreedStage className="relative size-full cursor-grab active:cursor-grabbing" breed={breed} design={design} byId={catalogById} />
+            <PetStage className="relative size-full cursor-grab active:cursor-grabbing" slug={breed} design={design} byId={catalogById} />
           ) : (
             <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} focus={current.focus} spin={current.key === 'review'} confetti={current.key === 'review'} />
           )}

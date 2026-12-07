@@ -8,7 +8,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 const toPath = (hash: string) => {
   const h = hash.replace(/^#\/?/, '')
   if (!h) return '/'
-  if (['admin', 'cuenta', 'disenar', 'ingresar'].some((r) => h === r || h.startsWith(`${r}-`))) return `/${h.replace(/-/g, '/')}`
+  if (['admin', 'cuenta', 'disenar', 'ingresar', 'razas'].some((r) => h === r || h.startsWith(`${r}-`))) return `/${h.replace(/-/g, '/')}`
   return `/#${h}`
 }
 
