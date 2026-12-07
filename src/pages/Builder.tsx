@@ -142,6 +142,10 @@ export default function Builder() {
       nav('/ingresar?next=/disenar')
       return
     }
+    if (!design.neck_set) {
+      go(STEPS.findIndex((s) => s.key === 'size'))
+      return toast('Falta la medida del cuello', 'error')
+    }
     const dijeOn = design.dije && dijeAvailable(design.style, site.pricing)
     const phone = (phoneDraft ?? user.phone ?? '').trim()
     if (dijeOn && !phone) {
@@ -166,7 +170,7 @@ export default function Builder() {
   }
 
   const current = STEPS[step]
-  const needsNeck = current.key === 'size' && design.style === 'trenzado' && !design.neck_set
+  const needsNeck = current.key === 'size' && !design.neck_set // both styles need the neck measure
   const canNext = !needsNeck
 
   return (
@@ -191,7 +195,7 @@ export default function Builder() {
           )}
         </Suspense>
         {(
-          <div className="absolute top-14 left-3 z-10 flex rounded-full md:top-[68px] md:left-5 lg:top-5 lg:right-5 lg:left-auto border-2 border-ink bg-white/90 p-1 text-sm font-bold backdrop-blur md:top-5 md:right-5">
+          <div className="absolute top-14 left-3 z-10 flex rounded-full md:top-[68px] md:left-5 lg:top-5 lg:right-5 lg:left-auto border-2 border-ink bg-white/90 p-1 text-sm font-bold backdrop-blur">
             {(['collar', 'pet'] as const).map((v) => (
               <button key={v} onClick={() => setView(v)} className={`relative rounded-full px-3 py-1 transition ${view === v ? 'text-ink' : 'text-ink/50'}`}>
                 {view === v && <motion.span layoutId="stageview" className="absolute inset-0 rounded-full bg-yellow" />}
@@ -303,7 +307,7 @@ export default function Builder() {
                   <StepTitle kicker="Paso 3" title="La medida justa">
                     {design.style === 'trenzado'
                       ? 'Obligatoria: el trenzado lleva broche atrás y no se agranda. Medí el cuello con un centímetro, dejando lugar para dos dedos.'
-                      : 'El regulable se agranda y achica con los nudos, pero necesitamos la medida aproximada del cuello.'}
+                      : 'Obligatoria también: el regulable se agranda y achica con los nudos, pero lo armamos a partir de la medida del cuello.'}
                     {pet?.neck_cm ? ` Cargaste ${pet.neck_cm} cm para ${pet.name}.` : ''}
                   </StepTitle>
                   <div className="card p-6">
