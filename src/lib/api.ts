@@ -5,7 +5,7 @@
  */
 import { supabase } from './supabase'
 import { DEFAULT_CATALOG, DEFAULT_CONTENT } from './defaults'
-import type { CatalogItem, Order, OrderStatus, Pet, Profile, SiteContent } from './types'
+import type { CatalogItem, MailSettings, Order, OrderStatus, Pet, Profile, Review, SiteContent, StockAlert } from './types'
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
 
@@ -18,6 +18,10 @@ interface DemoDB {
   orders: Order[]
   profiles: Profile[]
   session: string | null
+  alerts?: StockAlert[]
+  reviews?: Review[]
+  drafts?: Record<string, unknown>
+  private?: Record<string, unknown>
 }
 const demo = {
   read(): DemoDB {
@@ -223,6 +227,17 @@ export const catalog = {
     }
     must(await supabase.from('catalog_items').delete().eq('id', id))
   },
+  /** stock is live right away (it's not part of the drafts); null = no limit */
+  async setStock(id: string, stock: number | null) {
+    if (!supabase) {
+      demo.update((db) => {
+        const it = db.catalog.find((c) => c.id === id)
+        if (it) it.stock = stock
+      })
+      return
+    }
+    must(await supabase.from('catalog_items').update({ stock }).eq('id', id))
+  },
   /** copies the seed list into the database (admin, first run) */
   async importDefaults() {
     if (!supabase) {
@@ -265,26 +280,43 @@ export const pets = {
 }
 
 /* ---------------- orders ---------------- */
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+/** short, readable order code: OC-7K2QD */
+export const newOrderCode = () => 'OC-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('')
+
+/** asks the mail function (if the shop set it up) to send the automatic emails; never blocks the UI */
+function notify(body: Record<string, unknown>) {
+  if (!supabase) return
+  supabase.functions.invoke('notify', { body }).catch(() => {})
+}
+
 export const orders = {
   async create(o: Omit<Order, 'id' | 'user_id' | 'status' | 'created_at'>): Promise<Order> {
     const me = await auth.current()
     if (!me) throw new Error('Iniciá sesión para enviar tu pedido')
-    const row: Order = { ...o, id: uid(), user_id: me.id, status: 'nuevo', created_at: new Date().toISOString() }
+    const row: Order = { ...o, code: o.code ?? newOrderCode(), source: 'web', id: uid(), user_id: me.id, status: 'nuevo', created_at: new Date().toISOString() }
     if (!supabase) {
-      demo.update((db) => db.orders.unshift(row))
+      demo.update((db) => {
+        db.orders.unshift(row)
+        // same as the database trigger: each web order takes its pieces from stock
+        for (const id of [...(row.design?.pattern ?? []), ...(row.design?.feature_ids ?? [])]) {
+          const it = db.catalog.find((c) => c.id === id)
+          if (it && it.stock != null) it.stock = Math.max(0, it.stock - 1)
+        }
+      })
       return row
     }
     const saved = must<Order>(await supabase.from('orders').insert(row).select().single())
-    // fire-and-forget email notification (Edge Function, optional)
-    supabase.functions.invoke('notify-order', { body: { order_id: row.id } }).catch(() => {})
+    notify({ type: 'order_created', order_id: row.id })
     return saved
   },
   async mine(): Promise<Order[]> {
     const me = await auth.current()
     if (!me) return []
-    if (!supabase) return demo.read().orders.filter((o) => o.user_id === me.id)
-    return must(await supabase.from('orders').select('*').eq('user_id', me.id).order('created_at', { ascending: false })) ?? []
+    if (!supabase) return demo.read().orders.filter((o) => o.user_id === me.id && !o.deleted_at)
+    return must(await supabase.from('orders').select('*').eq('user_id', me.id).is('deleted_at', null).order('created_at', { ascending: false })) ?? []
   },
+  /** every order, the trash included (filter by deleted_at) */
   async all(): Promise<Order[]> {
     if (!supabase) return demo.read().orders
     return must(await supabase.from('orders').select('*').order('created_at', { ascending: false })) ?? []
@@ -298,6 +330,202 @@ export const orders = {
       return
     }
     must(await supabase.from('orders').update({ status }).eq('id', id))
+    notify({ type: 'status_changed', order_id: id })
+  },
+  async update(id: string, patch: Partial<Order>) {
+    if (!supabase) {
+      demo.update((db) => Object.assign(db.orders.find((x) => x.id === id) ?? {}, patch))
+      return
+    }
+    must(await supabase.from('orders').update(patch).eq('id', id))
+  },
+  /** admin: a sale made outside the web (in person, Instagram, WhatsApp) */
+  async createManual(o: Partial<Order>): Promise<Order> {
+    const row = { status: 'nuevo', source: 'manual', summary: '', total: 0, pet_id: null, pet_snapshot: null, customer_snapshot: null, user_id: null, ...o, code: o.code || newOrderCode(), id: uid(), created_at: o.created_at ?? new Date().toISOString() } as unknown as Order
+    if (!supabase) {
+      demo.update((db) => db.orders.unshift(row))
+      return row
+    }
+    return must<Order>(await supabase.from('orders').insert(row).select().single())
+  },
+  trash: (id: string) => orders.update(id, { deleted_at: new Date().toISOString() }),
+  restore: (id: string) => orders.update(id, { deleted_at: null }),
+  async destroy(id: string) {
+    if (!supabase) {
+      demo.update((db) => (db.orders = db.orders.filter((o) => o.id !== id)))
+      return
+    }
+    must(await supabase.from('orders').delete().eq('id', id))
+  },
+}
+
+/* ---------------- customers (admin) ---------------- */
+export const customers = {
+  async all(): Promise<Profile[]> {
+    if (!supabase) return demo.read().profiles
+    return must(await supabase.from('profiles').select('*').order('created_at', { ascending: false })) ?? []
+  },
+}
+
+/* ---------------- "avisame cuando vuelva" ---------------- */
+export const stockAlerts = {
+  async add(item_id: string, email: string) {
+    email = email.trim().toLowerCase()
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Revisá el email')
+    if (!supabase) {
+      demo.update((db) => {
+        db.alerts ??= []
+        if (!db.alerts.some((a) => a.item_id === item_id && a.email === email && !a.notified_at)) db.alerts.push({ id: uid(), item_id, email, created_at: new Date().toISOString() })
+      })
+      return
+    }
+    const { error } = await supabase.from('stock_alerts').insert({ item_id, email })
+    // already on the list: that's fine
+    if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message)
+  },
+  async all(): Promise<StockAlert[]> {
+    if (!supabase) return demo.read().alerts ?? []
+    return must(await supabase.from('stock_alerts').select('*').order('created_at', { ascending: false })) ?? []
+  },
+  async markNotified(ids: string[]) {
+    const at = new Date().toISOString()
+    if (!supabase) {
+      demo.update((db) => (db.alerts ?? []).forEach((a) => ids.includes(a.id) && (a.notified_at = at)))
+      return
+    }
+    must(await supabase.from('stock_alerts').update({ notified_at: at }).in('id', ids))
+  },
+  async remove(id: string) {
+    if (!supabase) {
+      demo.update((db) => (db.alerts = (db.alerts ?? []).filter((a) => a.id !== id)))
+      return
+    }
+    must(await supabase.from('stock_alerts').delete().eq('id', id))
+  },
+}
+
+/* ---------------- reviews ---------------- */
+export const reviews = {
+  async published(): Promise<Review[]> {
+    if (!supabase) return (demo.read().reviews ?? []).filter((r) => r.approved)
+    return must(await supabase.from('reviews').select('*').eq('approved', true).order('created_at', { ascending: false }).limit(12)) ?? []
+  },
+  async mine(): Promise<Review[]> {
+    const me = await auth.current()
+    if (!me) return []
+    if (!supabase) return (demo.read().reviews ?? []).filter((r) => r.user_id === me.id)
+    return must(await supabase.from('reviews').select('*').eq('user_id', me.id)) ?? []
+  },
+  async add(r: Pick<Review, 'order_id' | 'rating' | 'text' | 'author_name' | 'pet_name' | 'product'>) {
+    const me = await auth.current()
+    if (!me) throw new Error('Iniciá sesión')
+    const row = { ...r, id: uid(), user_id: me.id, approved: false, created_at: new Date().toISOString() }
+    if (!supabase) {
+      demo.update((db) => (db.reviews ??= []).push(row))
+      return
+    }
+    const { error } = await supabase.from('reviews').insert(row)
+    if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'Ya dejaste tu opinión de este pedido' : /row-level|policy/i.test(error.message) ? 'Solo quien compró puede opinar sobre este pedido' : error.message)
+  },
+  async all(): Promise<Review[]> {
+    if (!supabase) return demo.read().reviews ?? []
+    return must(await supabase.from('reviews').select('*').order('created_at', { ascending: false })) ?? []
+  },
+  async setApproved(id: string, approved: boolean) {
+    if (!supabase) {
+      demo.update((db) => (db.reviews ?? []).forEach((r) => r.id === id && (r.approved = approved)))
+      return
+    }
+    must(await supabase.from('reviews').update({ approved }).eq('id', id))
+  },
+  async remove(id: string) {
+    if (!supabase) {
+      demo.update((db) => (db.reviews = (db.reviews ?? []).filter((r) => r.id !== id)))
+      return
+    }
+    must(await supabase.from('reviews').delete().eq('id', id))
+  },
+}
+
+/* ---------------- drafts: admin changes that aren't public yet ---------------- */
+export interface DraftState {
+  content: Partial<SiteContent>
+  catalog: CatalogItem[] | null
+}
+export const drafts = {
+  async get(): Promise<DraftState> {
+    let rows: { key: string; value: unknown }[]
+    if (!supabase) rows = Object.entries(demo.read().drafts ?? {}).map(([key, value]) => ({ key, value }))
+    else rows = must(await supabase.from('drafts').select('key,value')) ?? []
+    const out: DraftState = { content: {}, catalog: null }
+    for (const r of rows) {
+      if (r.key === 'catalog') out.catalog = r.value as CatalogItem[]
+      else if (r.key.startsWith('content.')) (out.content as Record<string, unknown>)[r.key.slice(8)] = r.value
+    }
+    return out
+  },
+  async save(key: string, value: unknown) {
+    if (!supabase) {
+      demo.update((db) => ((db.drafts ??= {})[key] = value))
+      return
+    }
+    must(await supabase.from('drafts').upsert({ key, value, updated_at: new Date().toISOString() }))
+  },
+  async discard() {
+    if (!supabase) {
+      demo.update((db) => (db.drafts = {}))
+      return
+    }
+    must(await supabase.from('drafts').delete().neq('key', ''))
+  },
+  /** one click: every pending change goes live */
+  async publish() {
+    const d = await drafts.get()
+    for (const [k, v] of Object.entries(d.content)) await content.save(k as keyof SiteContent, v as never)
+    if (d.catalog) {
+      // stock is managed live (orders take from it), so publishing never touches it
+      const next = d.catalog.map(({ stock: _s, ...rest }) => rest)
+      if (!supabase)
+        demo.update((db) => {
+          const old = Object.fromEntries(db.catalog.map((c) => [c.id, c.stock]))
+          db.catalog = next.map((n) => ({ ...n, stock: old[n.id] ?? null }))
+        })
+      else {
+        const live = must<{ id: string }[]>(await supabase.from('catalog_items').select('id')) ?? []
+        if (next.length) must(await supabase.from('catalog_items').upsert(next))
+        const gone = live.map((r) => r.id).filter((id) => !next.some((n) => n.id === id))
+        if (gone.length) must(await supabase.from('catalog_items').delete().in('id', gone))
+      }
+    }
+    await drafts.discard()
+  },
+}
+
+/* ---------------- private settings (mail password): admins only ---------------- */
+export const privateSettings = {
+  async getMail(): Promise<MailSettings | null> {
+    if (!supabase) return (demo.read().private?.mail as MailSettings) ?? null
+    const { data } = await supabase.from('private_settings').select('value').eq('key', 'mail').maybeSingle()
+    return (data?.value as MailSettings) ?? null
+  },
+  async saveMail(v: MailSettings) {
+    if (!supabase) {
+      demo.update((db) => ((db.private ??= {}).mail = v))
+      return
+    }
+    must(await supabase.from('private_settings').upsert({ key: 'mail', value: v, updated_at: new Date().toISOString() }))
+  },
+  /** sends a test email to the shop's own address */
+  async testMail(): Promise<string> {
+    if (!supabase) throw new Error('Los mails funcionan con Supabase conectado')
+    const { data, error } = await supabase.functions.invoke('notify', { body: { type: 'test' } })
+    if (error) {
+      const ctx = (error as { context?: Response }).context
+      const detail = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null
+      if (typeof detail === 'string') throw new Error(/Invalid login|535|Username and Password/i.test(detail) ? 'Gmail no aceptó la clave: revisá que sea una clave de aplicación' : detail)
+      throw new Error('No respondió la función de mails. ¿Creaste la función "notify" en Supabase?')
+    }
+    return typeof data === 'string' ? data : JSON.stringify(data)
   },
 }
 

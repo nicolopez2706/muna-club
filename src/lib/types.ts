@@ -30,6 +30,8 @@ export interface CatalogItem {
   description?: string | null
   active: boolean
   sort: number
+  /** units left; null/undefined = no limit */
+  stock?: number | null
 }
 
 export type Species = 'perro' | 'gato' | 'otro'
@@ -87,7 +89,17 @@ export interface CollarDesign {
   notes: string
 }
 
-export type OrderStatus = 'nuevo' | 'confirmado' | 'en_produccion' | 'listo' | 'entregado' | 'cancelado'
+/** status keys are set by the admin (site_content.order_statuses); 'nuevo' is always the first one */
+export type OrderStatus = string
+
+export interface StatusDef {
+  key: string
+  label: string
+  /** tailwind background class or a hex colour */
+  color: string
+  /** a cancelled-type status: doesn't count as a sale */
+  cancel?: boolean
+}
 
 export interface Order {
   id: string
@@ -100,6 +112,47 @@ export interface Order {
   total: number
   status: OrderStatus
   created_at: string
+  /** short code shown to the customer and in the WhatsApp message, e.g. OC-7K2QD */
+  code?: string | null
+  source?: 'web' | 'manual' | 'whatsapp'
+  deleted_at?: string | null
+  admin_note?: string | null
+}
+
+export interface StockAlert {
+  id: string
+  item_id: string
+  email: string
+  user_id?: string | null
+  created_at: string
+  notified_at?: string | null
+}
+
+export interface Review {
+  id: string
+  order_id: string
+  user_id: string
+  rating: number
+  text: string
+  author_name?: string | null
+  pet_name?: string | null
+  product?: string | null
+  approved: boolean
+  created_at: string
+}
+
+export interface MailSettings {
+  enabled: boolean
+  /** Gmail (or any SMTP) account that sends the emails */
+  sender: string
+  /** app password of that account */
+  password: string
+  host: string
+  port: number
+  /** where new-order notices for the shop go */
+  notify_to: string
+  on_new_order: boolean
+  on_status: boolean
 }
 
 /** Editable site text/settings, stored as key -> json */
@@ -121,4 +174,6 @@ export interface SiteContent {
     show_prices: boolean
   }
   admins: string[]
+  order_statuses: StatusDef[]
+  tracking: { ga_id: string; pixel_id: string }
 }

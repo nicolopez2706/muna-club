@@ -34,9 +34,9 @@ export function estimate(design: CollarDesign, _byId: Record<string, CatalogItem
   return priceOf(design.style, design.dije && dijeAvailable(design.style, pricing), pricing) || 0
 }
 
-export function summarize(design: CollarDesign, byId: Record<string, CatalogItem>, pet: Partial<Pet> | null, me: Partial<Profile> | null, total: number, site: SiteContent) {
+export function summarize(design: CollarDesign, byId: Record<string, CatalogItem>, pet: Partial<Pet> | null, me: Partial<Profile> | null, total: number, site: SiteContent, code?: string) {
   const lines: string[] = []
-  lines.push('🐾 *Nuevo pedido Muna Club*')
+  lines.push(`🐾 *Nuevo pedido Muna Club*${code ? ` · *${code}*` : ''}`)
   lines.push('')
   if (me) {
     lines.push(`👤 *Cliente:* ${me.full_name || ''} (${me.email || ''})${me.phone ? ` · ${me.phone}` : ''}${me.city ? ` · ${me.city}` : ''}`)
@@ -78,4 +78,32 @@ export function whatsappLink(phone: string, text: string) {
 
 export function mailtoLink(email: string, subject: string, text: string) {
   return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text.replace(/\*/g, ''))}`
+}
+
+/** Reads an order message pasted from WhatsApp (the one the site writes) back into data. */
+export function parseWhatsApp(raw: string) {
+  const text = raw.replace(/\*/g, '').replace(/\r/g, '')
+  const line = (label: RegExp) => text.split('\n').find((l) => label.test(l))?.replace(/^[^:]*:\s*/, '').trim() ?? ''
+  const code = text.match(/OC-[A-Z0-9]{5}/i)?.[0].toUpperCase() ?? null
+  const cliente = line(/Cliente:/i)
+  const email = cliente.match(/[^\s()@]+@[^\s()]+\.[^\s()]+/)?.[0] ?? ''
+  const phone = cliente.split('·')[1]?.trim().replace(/[^\d+ ]/g, '').trim() ?? ''
+  const name = cliente.replace(/\(.*?\)/, '').split('·')[0].trim()
+  const pet = line(/Mascota:/i).replace(/\(.*\)$/, '').trim()
+  const collar = line(/Collar:/i).toLowerCase()
+  const neck = Number(line(/Cuello:/i).replace(',', '.').match(/[\d.]+/)?.[0] ?? 0)
+  const priceTxt = line(/Precio:/i)
+  const total = Number(priceTxt.replace(/[^\d,]/g, '').replace(',', '.')) || 0
+  return {
+    code,
+    name,
+    email,
+    phone,
+    pet,
+    style: (/trenzado/.test(collar) ? 'trenzado' : 'cuentas') as CollarDesign['style'],
+    dije: /con dije/.test(collar),
+    neck: neck || null,
+    total,
+    looksLikeOrder: !!(code || cliente || collar),
+  }
 }

@@ -5,19 +5,12 @@ import Modal from '../components/Modal'
 import PetAvatar from '../components/PetAvatar'
 import PetForm from '../components/PetForm'
 import { toast } from '../components/Toast'
-import { auth, orders as ordersApi, pets as petsApi } from '../lib/api'
-import type { Order, OrderStatus, Pet } from '../lib/types'
+import { auth, orders as ordersApi, pets as petsApi, reviews as reviewsApi } from '../lib/api'
+import { StatusBadge, statusDef, useStatuses } from '../components/Status'
+import ReviewForm from '../components/ReviewForm'
+import type { Order, Pet, Review } from '../lib/types'
 import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
-
-export const STATUS: Record<OrderStatus, { label: string; cls: string }> = {
-  nuevo: { label: 'Recibido', cls: 'bg-yellow' },
-  confirmado: { label: 'Confirmado', cls: 'bg-teal' },
-  en_produccion: { label: 'En producción', cls: 'bg-pink' },
-  listo: { label: 'Listo', cls: 'bg-lime' },
-  entregado: { label: 'Entregado', cls: 'bg-blue text-white' },
-  cancelado: { label: 'Cancelado', cls: 'bg-ink/10' },
-}
 
 function age(b?: string | null) {
   if (!b) return null
@@ -30,6 +23,9 @@ export default function Account() {
   const user = useApp((s) => s.user)!
   const [pets, setPets] = useState<Pet[]>([])
   const [orders, setOrders] = useState<Order[]>([])
+  const [myReviews, setMyReviews] = useState<Review[]>([])
+  const [reviewing, setReviewing] = useState<Order | null>(null)
+  const statuses = useStatuses()
   const [editing, setEditing] = useState<Partial<Pet> | null>(null)
   const [profile, setProfile] = useState({ full_name: user.full_name ?? '', phone: user.phone ?? '', city: user.city ?? '' })
   const setPet = useDesign((s) => s.setPet)
@@ -38,9 +34,10 @@ export default function Account() {
   const nav = useNavigate()
 
   const load = useCallback(async () => {
-    const [p, o] = await Promise.all([petsApi.mine(), ordersApi.mine()])
+    const [p, o, r] = await Promise.all([petsApi.mine(), ordersApi.mine(), reviewsApi.mine().catch(() => [])])
     setPets(p)
     setOrders(o)
+    setMyReviews(r)
   }, [])
   useEffect(() => {
     load().catch((e) => toast(e.message, 'error'))
@@ -143,17 +140,35 @@ export default function Account() {
             </div>
           ) : (
             <div className="mt-6 space-y-4">
-              {orders.map((o) => (
-                <Link key={o.id} to={`/pedido/${o.id}`} className="card flex items-center justify-between gap-4 p-5 transition hover:-translate-y-1">
-                  <div>
-                    <p className="font-extrabold text-xl">Collar para {o.pet_snapshot?.name ?? 'tu mascota'}</p>
-                    <p className="text-sm text-ink/60">
-                      {new Date(o.created_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })} · {o.design.style === 'trenzado' ? 'Trenzado' : 'Cuentas'} · {o.design.neck_cm} cm
-                    </p>
+              {orders.map((o) => {
+                const st = statusDef(statuses, o.status)
+                const done = myReviews.some((r) => r.order_id === o.id)
+                return (
+                  <div key={o.id} className="card p-5">
+                    <Link to={`/pedido/${o.id}`} className="flex items-center justify-between gap-4 transition hover:opacity-80">
+                      <div>
+                        <p className="text-xl font-extrabold">Collar para {o.pet_snapshot?.name ?? 'tu mascota'}</p>
+                        <p className="text-sm text-ink/60">
+                          {o.code && `${o.code} · `}
+                          {new Date(o.created_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })} · {o.design?.style === 'trenzado' ? 'Trenzado' : 'Regulable'} · {o.design?.neck_cm} cm
+                        </p>
+                      </div>
+                      <StatusBadge def={st} />
+                    </Link>
+                    {!st.cancel && (
+                      <div className="mt-3 border-t border-ink/5 pt-3">
+                        {done ? (
+                          <p className="text-sm font-semibold text-ink/50">⭐ Gracias por tu opinión</p>
+                        ) : (
+                          <button onClick={() => setReviewing(o)} className="text-sm font-bold text-blue">
+                            ⭐ Dejar mi opinión
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ring-2 ring-white ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
-                </Link>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
@@ -187,6 +202,17 @@ export default function Account() {
             onCancel={() => setEditing(null)}
             onSaved={() => {
               setEditing(null)
+              load()
+            }}
+          />
+        )}
+      </Modal>
+      <Modal open={!!reviewing} onClose={() => setReviewing(null)} title="Tu opinión">
+        {reviewing && (
+          <ReviewForm
+            order={reviewing}
+            onDone={() => {
+              setReviewing(null)
               load()
             }}
           />

@@ -9,7 +9,7 @@ import PatternTray from '../components/PatternTray'
 import PetForm, { speciesEmoji } from '../components/PetForm'
 import Swatch, { finishName } from '../components/Swatch'
 import { toast } from '../components/Toast'
-import { auth as authApi, orders, pets as petsApi, uploadImage } from '../lib/api'
+import { auth as authApi, newOrderCode, orders, pets as petsApi, stockAlerts, uploadImage } from '../lib/api'
 import { BRAID_COLORS, DIJE_COLORS, NEUTRAL_CORD } from '../lib/defaults'
 import { MAX_BEADS, dijeAvailable, estimate, priceOf, styleName, money, pieceCounts, summarize } from '../lib/order'
 import type { CatalogItem, Pet } from '../lib/types'
@@ -44,18 +44,58 @@ function StepTitle({ kicker, title, children }: { kicker: string; title: string;
   )
 }
 
-function PieceButton({ item, onClick, count, selected }: { item: CatalogItem; onClick: () => void; count?: number; selected?: boolean }) {
+function PieceButton({ item, onClick, count, selected, onNotify }: { item: CatalogItem; onClick: () => void; count?: number; selected?: boolean; onNotify?: () => void }) {
+  const out = item.stock === 0
   return (
     <motion.button
       type="button"
       whileTap={{ scale: 0.9 }}
-      onClick={onClick}
+      onClick={out ? onNotify : onClick}
       className={`relative flex flex-col items-center gap-2 rounded-2xl border-2 p-3 text-center transition ${selected ? 'border-ink/10 bg-yellow' : 'border-ink/10 bg-white hover:border-ink/50'}`}
     >
-      <Swatch item={item} size={60} />
+      <span className={out ? 'opacity-40 grayscale' : ''}>
+        <Swatch item={item} size={60} />
+      </span>
       <span className="text-xs leading-tight font-semibold">{item.name.replace(/^(Pase|Pasante) /, '')}</span>
+      {out && <span className="rounded-full bg-orange px-2 py-0.5 text-[11px] font-bold text-white">Sin stock · Avisame</span>}
       {!!count && <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-pink text-xs font-bold ring-2 ring-white">{count}</span>}
     </motion.button>
+  )
+}
+
+/** "Avisame cuando vuelva": leaves an email for a piece without stock */
+function NotifyForm({ item, onDone }: { item: CatalogItem; onDone: () => void }) {
+  const user = useApp((s) => s.user)
+  const [email, setEmail] = useState(user?.email ?? '')
+  const [busy, setBusy] = useState(false)
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setBusy(true)
+        try {
+          await stockAlerts.add(item.id, email)
+          toast('¡Listo! Te avisamos apenas vuelva 💌')
+          onDone()
+        } catch (err) {
+          toast((err as Error).message, 'error')
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <Swatch item={item} size={56} />
+        <p className="text-ink/70">
+          <b className="text-ink">{item.name}</b> se nos agotó. Dejanos tu email y te escribimos cuando vuelva.
+        </p>
+      </div>
+      <input type="email" inputMode="email" required className="input text-base" placeholder="tu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <button className="btn btn-primary w-full" disabled={busy}>
+        {busy ? 'Guardando…' : 'Avisame cuando vuelva'}
+      </button>
+    </form>
   )
 }
 
@@ -66,6 +106,7 @@ export default function Builder() {
   const [addPet, setAddPet] = useState(false)
   const [filter, setFilter] = useState<string>('todas')
   const [busy, setBusy] = useState(false)
+  const [notifyFor, setNotifyFor] = useState<CatalogItem | null>(null)
   const nav = useNavigate()
 
   useEffect(() => {
@@ -129,7 +170,7 @@ export default function Builder() {
   }
 
   function surprise() {
-    set({ pattern: surprisePattern(catalog, design.braid_colors[0] ?? '#ffffff', MAX_PATTERN) })
+    set({ pattern: surprisePattern(catalog.filter((i) => i.stock !== 0), design.braid_colors[0] ?? '#ffffff', MAX_PATTERN) })
   }
 
   async function send() {
@@ -161,8 +202,9 @@ export default function Builder() {
     setBusy(true)
     try {
       const final = dijeOn ? { ...design, dije_phone: phone } : design
-      const summary = summarize(final, catalogById, pet, user, total, site)
-      const o = await orders.create({ pet_id: pet?.id ?? null, pet_snapshot: pet, customer_snapshot: { full_name: user.full_name, email: user.email, phone: user.phone || phone, city: user.city }, design: final, summary, total })
+      const code = newOrderCode()
+      const summary = summarize(final, catalogById, pet, user, total, site, code)
+      const o = await orders.create({ code, pet_id: pet?.id ?? null, pet_snapshot: pet, customer_snapshot: { full_name: user.full_name, email: user.email, phone: user.phone || phone, city: user.city }, design: final, summary, total })
       nav(`/pedido/${o.id}`)
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -407,6 +449,7 @@ export default function Builder() {
                         item={b}
                         count={design.pattern.filter((x) => x === b.id).length}
                         onClick={() => (design.pattern.length >= MAX_PATTERN ? toast(`Máximo ${MAX_PATTERN} piezas`, 'error') : set({ pattern: [...design.pattern, b.id] }))}
+                        onNotify={() => setNotifyFor(b)}
                       />
                     ))}
                   </div>
@@ -565,6 +608,9 @@ export default function Builder() {
             choosePet(p)
           }}
         />
+      </Modal>
+      <Modal open={!!notifyFor} onClose={() => setNotifyFor(null)} title="Avisame cuando vuelva">
+        {notifyFor && <NotifyForm item={notifyFor} onDone={() => setNotifyFor(null)} />}
       </Modal>
     </div>
   )

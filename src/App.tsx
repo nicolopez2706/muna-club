@@ -8,6 +8,8 @@ import { RequireAuth } from './components/RequireAuth'
 import { Toaster } from './components/Toast'
 import Home from './pages/Home'
 import { useApp } from './store/app'
+import { PreviewBanner } from './pages/admin/draft'
+import { startTracking, trackPage } from './lib/tracking'
 
 const Login = lazyFresh(() => import('./pages/Login'))
 const Account = lazyFresh(() => import('./pages/Account'))
@@ -37,6 +39,14 @@ export default function App() {
   useEffect(() => {
     init()
   }, [init])
+  const tracking = useApp((s) => s.liveSite.tracking)
+  // analytics only for visitors, never inside the panel
+  useEffect(() => {
+    if (!pathname.startsWith('/admin')) startTracking(tracking)
+  }, [tracking, pathname])
+  useEffect(() => {
+    trackPage(pathname)
+  }, [pathname])
   const bare = pathname.startsWith('/disenar')
   return (
     <>
@@ -57,6 +67,7 @@ export default function App() {
         </Suspense>
       </main>
       {!bare && <Footer />}
+      <PreviewBanner />
       <Toaster />
     </>
   )

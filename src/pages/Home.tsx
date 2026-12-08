@@ -7,7 +7,9 @@ import { MarkM } from '../components/Logo'
 import Marquee from '../components/Marquee'
 import Swatch, { finishName } from '../components/Swatch'
 import { BRAID_COLORS, DIJE_COLORS, DEFAULT_DESIGN } from '../lib/defaults'
-import type { CatalogCategory, CatalogItem, CollarDesign, CollarStyle } from '../lib/types'
+import type { CatalogCategory, CatalogItem, CollarDesign, CollarStyle, Review } from '../lib/types'
+import { reviews as reviewsApi } from '../lib/api'
+import { Stars } from '../components/ReviewForm'
 import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
 
@@ -350,6 +352,37 @@ function About() {
   )
 }
 
+/** approved reviews from real customers; the section hides itself while there are none */
+function Reviews() {
+  const [list, setList] = useState<Review[]>([])
+  useEffect(() => {
+    reviewsApi
+      .published()
+      .then(setList)
+      .catch(() => {})
+  }, [])
+  if (!list.length) return null
+  return (
+    <section id="opiniones" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 md:px-8">
+      <h2 className="h-display text-5xl font-bold md:text-6xl">
+        Lo que <span className="text-blue">dicen</span>
+      </h2>
+      <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+        {list.map((r, i) => (
+          <motion.figure key={r.id} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 3) * 0.08 }} className="card w-[80vw] max-w-sm shrink-0 snap-center p-6 md:w-auto md:max-w-none">
+            <Stars value={r.rating} size="text-xl" />
+            {r.text && <blockquote className="mt-3 text-lg leading-relaxed text-ink/80">“{r.text}”</blockquote>}
+            <figcaption className="mt-4 text-sm font-bold">
+              {r.author_name || 'Cliente'}
+              {r.pet_name && ` y ${r.pet_name}`} <span className="font-normal text-ink/50">· {r.product}</span>
+            </figcaption>
+          </motion.figure>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function Faq() {
   const faq = useApp((s) => s.site.faq)
   const [open, setOpen] = useState<number | null>(0)
@@ -407,6 +440,7 @@ export default function Home() {
       <Personality />
       <Pieces />
       <About />
+      <Reviews />
       <Faq />
       <Cta />
     </>

@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from '../../components/Toast'
-import { content } from '../../lib/api'
+import { saveContentDraft, useWorking } from './draft'
 import type { SiteContent } from '../../lib/types'
-import { useApp } from '../../store/app'
 
-export function Section({ title, hint, children, onSave }: { title: string; hint?: string; children: ReactNode; onSave: () => Promise<void> }) {
+export function Section({ title, hint, children, onSave, live = false }: { title: string; hint?: string; children: ReactNode; onSave: () => Promise<void>; live?: boolean }) {
   const [busy, setBusy] = useState(false)
   return (
     <section className="card p-5 md:p-7">
@@ -19,8 +18,7 @@ export function Section({ title, hint, children, onSave }: { title: string; hint
             setBusy(true)
             try {
               await onSave()
-              await useApp.getState().refreshSite()
-              toast('¡Guardado! Ya se ve en la web ✨')
+              toast(live ? '¡Guardado!' : 'Guardado en borrador. Tocá Publicar para que se vea en la web')
             } catch (e) {
               toast((e as Error).message, 'error')
             } finally {
@@ -90,13 +88,13 @@ function ListEditor<T extends Record<string, string>>({ items, onChange, fields,
 }
 
 export default function AdminContent() {
-  const site = useApp((s) => s.site)
+  const { site } = useWorking()
   const [c, setC] = useState<SiteContent>(structuredClone(site))
   const up = <K extends keyof SiteContent>(k: K, v: Partial<SiteContent[K]>) => setC((x) => ({ ...x, [k]: Array.isArray(v) ? v : { ...(x[k] as object), ...v } }))
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Section title="Portada" hint="Lo primero que se ve al entrar" onSave={() => content.save('hero', c.hero)}>
+      <Section title="Portada" hint="Lo primero que se ve al entrar" onSave={() => saveContentDraft('hero', c.hero)}>
         <Field label="Etiqueta chiquita" value={c.hero.kicker} onChange={(v) => up('hero', { kicker: v })} />
         <Field label="Título" value={c.hero.title} onChange={(v) => up('hero', { title: v })} />
         <Field label="Palabras destacadas (en rosa)" value={c.hero.highlight} onChange={(v) => up('hero', { highlight: v })} />
@@ -104,7 +102,7 @@ export default function AdminContent() {
         <Field label="Texto del botón" value={c.hero.cta} onChange={(v) => up('hero', { cta: v })} />
       </Section>
 
-      <Section title="Cinta que se mueve" hint="Una frase por línea" onSave={() => content.save('marquee', c.marquee)}>
+      <Section title="Cinta que se mueve" hint="Una frase por línea" onSave={() => saveContentDraft('marquee', c.marquee)}>
         <textarea
           className="input"
           rows={7}
@@ -119,18 +117,18 @@ export default function AdminContent() {
         />
       </Section>
 
-      <Section title="Cómo funciona" onSave={() => content.save('steps', c.steps)}>
+      <Section title="Cómo funciona" onSave={() => saveContentDraft('steps', c.steps)}>
         <ListEditor items={c.steps} onChange={(v) => up('steps', v)} blank={{ title: '', text: '' }} addLabel="Agregar paso" fields={[{ key: 'title', label: 'Título' }, { key: 'text', label: 'Texto', area: true }]} />
       </Section>
 
-      <Section title="Sobre nosotras" onSave={() => content.save('about', c.about)}>
+      <Section title="Sobre nosotras" onSave={() => saveContentDraft('about', c.about)}>
         <Field label="Título" value={c.about.title} onChange={(v) => up('about', { title: v })} />
         <Field label="Historia" area value={c.about.text} onChange={(v) => up('about', { text: v })} />
         <Field label="Firma" value={c.about.signature} onChange={(v) => up('about', { signature: v })} />
       </Section>
 
       <div className="lg:col-span-2">
-        <Section title="Preguntas frecuentes" onSave={() => content.save('faq', c.faq)}>
+        <Section title="Preguntas frecuentes" onSave={() => saveContentDraft('faq', c.faq)}>
           <ListEditor items={c.faq} onChange={(v) => up('faq', v)} blank={{ q: '', a: '' }} addLabel="Agregar pregunta" fields={[{ key: 'q', label: 'Pregunta' }, { key: 'a', label: 'Respuesta', area: true }]} />
         </Section>
       </div>

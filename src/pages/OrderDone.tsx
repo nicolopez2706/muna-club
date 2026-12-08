@@ -8,7 +8,7 @@ import { mailtoLink, whatsappLink } from '../lib/order'
 import type { Order } from '../lib/types'
 import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
-import { STATUS } from './Account'
+import { StatusBadge, statusDef, useStatuses } from '../components/Status'
 
 const CollarStage = lazyFresh(() => import('../three/CollarStage'))
 
@@ -17,6 +17,7 @@ export default function OrderDone() {
   const { site, catalogById } = useApp()
   const reset = useDesign((s) => s.reset)
   const [order, setOrder] = useState<Order | null | undefined>(undefined)
+  const statuses = useStatuses()
   useEffect(() => {
     orders.mine().then((all) => setOrder(all.find((o) => o.id === id) ?? null))
   }, [id])
@@ -37,7 +38,10 @@ export default function OrderDone() {
         </Suspense>
       </div>
       <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>
-        <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ring-2 ring-white ${STATUS[order.status].cls}`}>{STATUS[order.status].label}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge def={statusDef(statuses, order.status)} />
+          {order.code && <span className="rounded-full bg-white px-3 py-1 text-sm font-bold shadow-sm">{order.code}</span>}
+        </div>
         <h1 className="h-display mt-4 text-5xl font-bold md:text-6xl">{fresh ? '¡Pedido creado! 🎉' : `Collar para ${order.pet_snapshot?.name ?? 'tu mascota'}`}</h1>
         {fresh && <p className="mt-4 text-lg text-ink/70">Último paso: mandanos el detalle por WhatsApp para confirmarlo con vos. Ya está todo escrito, solo tocás enviar.</p>}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">

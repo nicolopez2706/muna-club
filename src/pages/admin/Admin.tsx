@@ -1,21 +1,32 @@
 import { motion } from 'framer-motion'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { DEMO_MODE } from '../../lib/supabase'
-import AdminCatalog from './AdminCatalog'
 import AdminContent from './AdminContent'
 import AdminOrders from './AdminOrders'
 import AdminSettings from './AdminSettings'
-import AdminTeam from './AdminTeam'
+import AdminCustomers from './AdminCustomers'
+import AdminProducts from './AdminProducts'
+import AdminReviews from './AdminReviews'
+import AdminSales from './AdminSales'
+import { DraftBar } from './draft'
+import { useEffect } from 'react'
+import { useApp } from '../../store/app'
 
 const TABS = [
   { to: 'pedidos', label: 'Pedidos', emoji: '📦' },
-  { to: 'catalogo', label: 'Piezas', emoji: '📿' },
+  { to: 'ventas', label: 'Ventas', emoji: '📈' },
+  { to: 'productos', label: 'Productos y precios', emoji: '📿' },
+  { to: 'clientes', label: 'Clientes', emoji: '👥' },
+  { to: 'opiniones', label: 'Opiniones', emoji: '⭐' },
   { to: 'textos', label: 'Textos de la web', emoji: '✏️' },
-  { to: 'ajustes', label: 'Precios y contacto', emoji: '⚙️' },
-  { to: 'equipo', label: 'Admins', emoji: '👥' },
+  { to: 'ajustes', label: 'Ajustes', emoji: '⚙️' },
 ]
 
 export default function Admin() {
+  // pending (unpublished) changes of products, prices and texts
+  useEffect(() => {
+    useApp.getState().loadDraft()
+  }, [])
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -39,14 +50,19 @@ export default function Admin() {
           </NavLink>
         ))}
       </nav>
+      <DraftBar />
       <div className="mt-6">
         <Routes>
           <Route index element={<Navigate to="pedidos" replace />} />
           <Route path="pedidos" element={<AdminOrders />} />
-          <Route path="catalogo" element={<AdminCatalog />} />
+          <Route path="ventas" element={<AdminSales />} />
+          <Route path="productos" element={<AdminProducts />} />
+          <Route path="catalogo" element={<Navigate to="../productos" replace />} />
+          <Route path="clientes" element={<AdminCustomers />} />
+          <Route path="opiniones" element={<AdminReviews />} />
           <Route path="textos" element={<AdminContent />} />
           <Route path="ajustes" element={<AdminSettings />} />
-          <Route path="equipo" element={<AdminTeam />} />
+          <Route path="equipo" element={<Navigate to="../clientes" replace />} />
         </Routes>
       </div>
     </div>

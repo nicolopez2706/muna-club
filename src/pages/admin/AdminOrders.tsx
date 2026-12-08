@@ -1,86 +1,289 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Loader from '../../components/Loader'
+import Modal from '../../components/Modal'
+import { StatusBadge, statusDef, useStatuses } from '../../components/Status'
 import { toast } from '../../components/Toast'
-import { orders as api } from '../../lib/api'
-import { money, whatsappLink } from '../../lib/order'
-import type { Order, OrderStatus } from '../../lib/types'
+import { orders as api, newOrderCode } from '../../lib/api'
+import { DEFAULT_DESIGN } from '../../lib/defaults'
+import { money, parseWhatsApp, styleName, whatsappLink } from '../../lib/order'
+import type { CollarDesign, Order } from '../../lib/types'
 import { useApp } from '../../store/app'
-import { STATUS } from '../Account'
+
+const SOURCE: Record<string, string> = { web: '🌐 Web', manual: '✍️ Manual', whatsapp: '💬 WhatsApp' }
+const day = (d: string) => new Date(d).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' })
+const waNumber = (p: string) => {
+  const d = p.replace(/\D/g, '')
+  return d.startsWith('54') ? d : `549${d}`
+}
+
+/** sale made outside the web, typed by hand or read from a pasted WhatsApp message */
+function ManualForm({ initial, onDone }: { initial?: Partial<ReturnType<typeof parseWhatsApp>> & { summary?: string }; onDone: () => void }) {
+  const statuses = useStatuses()
+  const site = useApp((s) => s.liveSite)
+  const [f, setF] = useState({
+    name: initial?.name ?? '',
+    phone: initial?.phone ?? '',
+    email: initial?.email ?? '',
+    pet: initial?.pet ?? '',
+    style: (initial?.style ?? 'trenzado') as CollarDesign['style'],
+    dije: initial?.dije ?? true,
+    neck: initial?.neck ? String(initial.neck) : '',
+    total: initial?.total ? String(initial.total) : '',
+    date: new Date().toISOString().slice(0, 10),
+    status: statuses[0].key,
+    detail: initial?.summary ?? '',
+  })
+  const [busy, setBusy] = useState(false)
+  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }))
+  const priceFor = (style: CollarDesign['style'], dije: boolean) => (style === 'trenzado' ? (dije ? site.pricing.trenzado_con : site.pricing.trenzado_sin) : dije ? site.pricing.regulable_con : site.pricing.regulable_sin)
+  return (
+    <form
+      className="grid gap-4 sm:grid-cols-2"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (!f.name.trim()) return toast('Poné el nombre del cliente', 'error')
+        setBusy(true)
+        try {
+          const total = Number(f.total.replace(/\D/g, '')) || priceFor(f.style, f.dije)
+          const design = { ...DEFAULT_DESIGN, style: f.style, dije: f.dije, neck_cm: Number(f.neck.replace(',', '.')) || DEFAULT_DESIGN.neck_cm, neck_set: !!f.neck }
+          const summary =
+            f.detail.trim() ||
+            [`Venta cargada a mano`, `Cliente: ${f.name}${f.phone ? ` · ${f.phone}` : ''}`, f.pet && `Mascota: ${f.pet}`, `Collar: ${styleName(f.style)} ${f.dije ? 'con dije' : 'sin dije'}`, f.neck && `Cuello: ${f.neck} cm`, `Precio: ${money(total)}`].filter(Boolean).join('\n')
+          // noon of the chosen day, so the date never slips because of the time zone
+          const created_at = new Date(`${f.date}T12:00:00`).toISOString()
+          await api.createManual({
+            code: initial?.code || newOrderCode(),
+            source: initial?.summary ? 'whatsapp' : 'manual',
+            status: f.status,
+            customer_snapshot: { full_name: f.name.trim(), phone: f.phone.trim() || null, email: f.email.trim() },
+            pet_snapshot: f.pet ? { name: f.pet.trim() } : null,
+            design,
+            summary,
+            total,
+            created_at,
+          })
+          toast('Venta cargada ✨')
+          onDone()
+        } catch (err) {
+          toast((err as Error).message, 'error')
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <Input label="Cliente" value={f.name} onChange={(v) => set({ name: v })} />
+      <Input label="WhatsApp" value={f.phone} onChange={(v) => set({ phone: v })} inputMode="tel" />
+      <Input label="Email (opcional)" value={f.email} onChange={(v) => set({ email: v })} type="email" />
+      <Input label="Mascota (opcional)" value={f.pet} onChange={(v) => set({ pet: v })} />
+      <div className="sm:col-span-2">
+        <span className="label">Collar</span>
+        <div className="flex flex-wrap gap-2">
+          {(['trenzado', 'cuentas'] as const).map((s) => (
+            <button type="button" key={s} className="chip" data-on={f.style === s} onClick={() => set({ style: s })}>
+              {styleName(s)}
+            </button>
+          ))}
+          <button type="button" className="chip" data-on={f.dije} onClick={() => set({ dije: !f.dije })}>
+            {f.dije ? 'Con dije' : 'Sin dije'}
+          </button>
+        </div>
+      </div>
+      <Input label="Cuello (cm)" value={f.neck} onChange={(v) => set({ neck: v })} inputMode="decimal" />
+      <Input label={`Total (vacío = ${money(priceFor(f.style, f.dije))})`} value={f.total} onChange={(v) => set({ total: v })} inputMode="numeric" />
+      <Input label="Fecha" value={f.date} onChange={(v) => set({ date: v })} type="date" />
+      <div>
+        <label className="label" htmlFor="mst">Estado</label>
+        <select id="mst" className="input text-base" value={f.status} onChange={(e) => set({ status: e.target.value })}>
+          {statuses.map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="sm:col-span-2">
+        <label className="label" htmlFor="mdt">Detalle</label>
+        <textarea id="mdt" className="input text-sm" rows={4} value={f.detail} onChange={(e) => set({ detail: e.target.value })} placeholder="Colores, piezas, lo que pidió…" />
+      </div>
+      <button className="btn btn-primary sm:col-span-2" disabled={busy}>
+        {busy ? 'Guardando…' : 'Cargar venta'}
+      </button>
+    </form>
+  )
+}
+
+function Input({ label, value, onChange, type = 'text', inputMode }: { label: string; value: string; onChange: (v: string) => void; type?: string; inputMode?: 'tel' | 'decimal' | 'numeric' }) {
+  const id = `f-${label.replace(/\W/g, '')}`
+  return (
+    <div>
+      <label className="label" htmlFor={id}>
+        {label}
+      </label>
+      <input id={id} type={type} inputMode={inputMode} className="input text-base" value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  )
+}
 
 export default function AdminOrders() {
-  const site = useApp((s) => s.site)
+  const site = useApp((s) => s.liveSite)
+  const statuses = useStatuses()
   const [list, setList] = useState<Order[] | null>(null)
-  const [filter, setFilter] = useState<OrderStatus | 'todos'>('todos')
+  const [filter, setFilter] = useState<string>('todos')
+  const [trash, setTrash] = useState(false)
+  const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const [manual, setManual] = useState<null | { initial?: Parameters<typeof ManualForm>[0]['initial'] }>(null)
+  const [paste, setPaste] = useState<string | null>(null)
 
   const load = () => api.all().then(setList).catch((e) => toast(e.message, 'error'))
   useEffect(() => {
     load()
   }, [])
 
-  async function setStatus(o: Order, s: OrderStatus) {
-    await api.setStatus(o.id, s)
-    toast(`Pedido marcado como ${STATUS[s].label.toLowerCase()}`)
-    load()
+  const active = useMemo(() => (list ?? []).filter((o) => !!o.deleted_at === trash), [list, trash])
+  const shown = active.filter((o) => {
+    if (filter !== 'todos' && statusDef(statuses, o.status).key !== filter) return false
+    if (!q.trim()) return true
+    const c = o.customer_snapshot ?? {}
+    return [o.code, c.full_name, c.email, c.phone, o.pet_snapshot?.name].some((v) => v?.toLowerCase().includes(q.trim().toLowerCase()))
+  })
+  const counts = active.reduce<Record<string, number>>((acc, o) => {
+    const k = statusDef(statuses, o.status).key
+    acc[k] = (acc[k] ?? 0) + 1
+    return acc
+  }, {})
+
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
+    try {
+      await fn()
+      toast(ok)
+      load()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+
+  function readPaste() {
+    const text = paste ?? ''
+    const p = parseWhatsApp(text)
+    if (!p.looksLikeOrder) return toast('No encontré un pedido en ese texto', 'error')
+    const found = p.code && list?.find((o) => o.code === p.code)
+    setPaste(null)
+    if (found) {
+      setTrash(!!found.deleted_at)
+      setFilter('todos')
+      setQ(p.code!)
+      setOpen(found.id)
+      return toast(`${p.code} ya estaba cargado: te lo muestro`)
+    }
+    setManual({ initial: { ...p, summary: text.trim() } })
   }
 
   if (!list) return <Loader />
-  const shown = list.filter((o) => filter === 'todos' || o.status === filter)
-  const counts = list.reduce<Record<string, number>>((acc, o) => ((acc[o.status] = (acc[o.status] ?? 0) + 1), acc), {})
+  const trashed = list.filter((o) => o.deleted_at).length
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
-        <button className="chip" data-on={filter === 'todos'} onClick={() => setFilter('todos')}>
-          Todos ({list.length})
-        </button>
-        {(Object.keys(STATUS) as OrderStatus[]).map((s) => (
-          <button key={s} className="chip" data-on={filter === s} onClick={() => setFilter(s)}>
-            {STATUS[s].label} ({counts[s] ?? 0})
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2">
+          <button className="chip" data-on={!trash} onClick={() => setTrash(false)}>
+            Pedidos
           </button>
-        ))}
+          <button className="chip" data-on={trash} onClick={() => setTrash(true)}>
+            🗑️ Papelera ({trashed})
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setPaste('')} className="btn btn-ghost btn-sm">
+            💬 Pegar WhatsApp
+          </button>
+          <button onClick={() => setManual({})} className="btn btn-primary btn-sm">
+            + Venta manual
+          </button>
+        </div>
       </div>
-      {shown.length === 0 && <p className="card mt-6 p-8 text-center text-ink/60">No hay pedidos acá todavía.</p>}
+      <input className="input mt-4 text-base" placeholder="Buscar por código (OC-…), nombre, email, teléfono o mascota" value={q} onChange={(e) => setQ(e.target.value)} />
+      {!trash && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button className="chip" data-on={filter === 'todos'} onClick={() => setFilter('todos')}>
+            Todos ({active.length})
+          </button>
+          {statuses.map((s) => (
+            <button key={s.key} className="chip" data-on={filter === s.key} onClick={() => setFilter(s.key)}>
+              {s.label} ({counts[s.key] ?? 0})
+            </button>
+          ))}
+        </div>
+      )}
+      {shown.length === 0 && <p className="card mt-6 p-8 text-center text-ink/60">{trash ? 'La papelera está vacía.' : 'No hay pedidos acá todavía.'}</p>}
       <div className="mt-6 space-y-4">
         {shown.map((o) => {
           const c = o.customer_snapshot ?? {}
+          const st = statusDef(statuses, o.status)
           return (
             <div key={o.id} className="card overflow-hidden">
               <button onClick={() => setOpen(open === o.id ? null : o.id)} className="flex w-full flex-wrap items-center justify-between gap-3 p-5 text-left">
-                <div>
-                  <p className="font-extrabold text-xl">
-                    {c.full_name || c.email} · {o.pet_snapshot?.name ?? 'sin mascota'}
+                <div className="min-w-0">
+                  <p className="text-xl font-extrabold">
+                    {c.full_name || c.email || 'Sin nombre'} {o.pet_snapshot?.name && <span className="font-semibold text-ink/50">· {o.pet_snapshot.name}</span>}
                   </p>
                   <p className="text-sm text-ink/60">
-                    {new Date(o.created_at).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' })} · {o.design.style} · {o.design.neck_cm} cm
+                    <b className="text-ink/80">{o.code ?? '—'}</b> · {SOURCE[o.source ?? 'web']} · {day(o.created_at)}
+                    {o.design && ` · ${styleName(o.design.style)}`}
                     {o.total > 0 && ` · ${money(o.total, site.pricing.currency)}`}
                   </p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-sm font-bold ring-2 ring-white ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
+                <StatusBadge def={st} />
               </button>
               {open === o.id && (
-                <div className="grid gap-6 border-t-2 border-ink/10 p-5 md:grid-cols-[1.4fr_1fr]">
-                  <pre className="rounded-2xl bg-cream p-4 font-sans text-sm whitespace-pre-wrap">{o.summary.replace(/\*/g, '')}</pre>
+                <div className="grid gap-6 border-t border-ink/5 p-5 md:grid-cols-[1.4fr_1fr]">
+                  <pre className="rounded-2xl bg-cream p-4 font-sans text-sm whitespace-pre-wrap">{o.summary.replace(/\*/g, '') || 'Sin detalle'}</pre>
                   <div className="space-y-4">
+                    {!trash && (
+                      <div>
+                        <label className="label" htmlFor={`st-${o.id}`}>Estado</label>
+                        <select id={`st-${o.id}`} className="input text-base" value={st.key} onChange={(e) => act(() => api.setStatus(o.id, e.target.value), `Pedido ${o.code ?? ''} → ${statusDef(statuses, e.target.value).label}`)}>
+                          {statuses.map((s) => (
+                            <option key={s.key} value={s.key}>
+                              {s.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     <div>
-                      <label className="label" htmlFor={`st-${o.id}`}>Estado</label>
-                      <select id={`st-${o.id}`} className="input" value={o.status} onChange={(e) => setStatus(o, e.target.value as OrderStatus)}>
-                        {(Object.keys(STATUS) as OrderStatus[]).map((s) => (
-                          <option key={s} value={s}>
-                            {STATUS[s].label}
-                          </option>
-                        ))}
-                      </select>
+                      <label className="label" htmlFor={`nt-${o.id}`}>Nota interna (no la ve el cliente)</label>
+                      <textarea
+                        id={`nt-${o.id}`}
+                        className="input text-sm"
+                        rows={2}
+                        defaultValue={o.admin_note ?? ''}
+                        onBlur={(e) => e.target.value !== (o.admin_note ?? '') && act(() => api.update(o.id, { admin_note: e.target.value }), 'Nota guardada')}
+                      />
                     </div>
                     {c.phone && (
-                      <a className="btn btn-ghost btn-sm w-full" target="_blank" rel="noreferrer" href={whatsappLink(c.phone.startsWith('54') ? c.phone : `549${c.phone}`, `¡Hola ${c.full_name ?? ''}! Te escribo de Muna Club por el collar de ${o.pet_snapshot?.name ?? 'tu mascota'} 🐾`)}>
+                      <a className="btn btn-ghost btn-sm w-full" target="_blank" rel="noreferrer" href={whatsappLink(waNumber(c.phone), `¡Hola ${c.full_name ?? ''}! Te escribo de Muna Club por tu pedido ${o.code ?? ''} 🐾`)}>
                         Escribirle por WhatsApp
                       </a>
                     )}
                     {c.email && (
-                      <a className="btn btn-ghost btn-sm w-full" href={`mailto:${c.email}`}>
+                      <a className="btn btn-ghost btn-sm w-full" href={`mailto:${c.email}?subject=${encodeURIComponent(`Tu pedido ${o.code ?? ''} de Muna Club`)}`}>
                         Escribirle por email
                       </a>
+                    )}
+                    {trash ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button onClick={() => act(() => api.restore(o.id), 'Pedido restaurado')} className="btn btn-blue btn-sm">
+                          Restaurar
+                        </button>
+                        <button onClick={() => confirm('¿Borrarlo para siempre? No se puede deshacer.') && act(() => api.destroy(o.id), 'Borrado para siempre')} className="btn btn-ghost btn-sm text-orange">
+                          Borrar para siempre
+                        </button>
+                      </div>
+                    ) : (
+                      <button onClick={() => act(() => api.trash(o.id), 'Pedido a la papelera')} className="w-full text-sm font-semibold text-orange">
+                        Mandar a la papelera
+                      </button>
                     )}
                   </div>
                 </div>
@@ -89,6 +292,25 @@ export default function AdminOrders() {
           )
         })}
       </div>
+
+      <Modal open={!!manual} onClose={() => setManual(null)} title={manual?.initial?.summary ? 'Venta desde WhatsApp' : 'Venta manual'}>
+        {manual && (
+          <ManualForm
+            initial={manual.initial}
+            onDone={() => {
+              setManual(null)
+              load()
+            }}
+          />
+        )}
+      </Modal>
+      <Modal open={paste !== null} onClose={() => setPaste(null)} title="Pegar mensaje de WhatsApp">
+        <p className="text-sm text-ink/60">Copiá el mensaje del pedido (el que empieza con "Nuevo pedido Muna Club") y pegalo acá. Si ya está cargado por su código OC te lo muestro; si no, lo cargamos.</p>
+        <textarea className="input mt-3 text-sm" rows={8} value={paste ?? ''} onChange={(e) => setPaste(e.target.value)} placeholder="🐾 Nuevo pedido Muna Club · OC-XXXXX…" />
+        <button onClick={readPaste} className="btn btn-primary mt-3 w-full" disabled={!paste?.trim()}>
+          Leer mensaje
+        </button>
+      </Modal>
     </div>
   )
 }

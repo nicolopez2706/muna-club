@@ -9,7 +9,7 @@ const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
 /** Who can open this panel. Each change is saved right away. */
 export default function AdminTeam() {
-  const admins = useApp((s) => s.site.admins)
+  const admins = useApp((s) => s.liveSite.admins)
   const me = useApp((s) => s.user?.email?.toLowerCase() ?? '')
   const refresh = useApp((s) => s.refreshSite)
   const [email, setEmail] = useState('')

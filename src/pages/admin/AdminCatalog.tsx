@@ -3,7 +3,8 @@ import { lazyFresh } from '../../lib/lazy'
 import Modal from '../../components/Modal'
 import Swatch, { finishName } from '../../components/Swatch'
 import { toast } from '../../components/Toast'
-import { catalog as api, uploadImage } from '../../lib/api'
+import { catalog as catalogApi, uploadImage } from '../../lib/api'
+import { saveCatalogDraft, useWorking } from './draft'
 import { DEFAULT_DESIGN } from '../../lib/defaults'
 import { money } from '../../lib/order'
 import type { CatalogCategory, CatalogItem, CharmShape, Finish } from '../../lib/types'
@@ -41,8 +42,8 @@ function Editor({ initial, onDone }: { initial: Partial<CatalogItem>; onDone: ()
     if (!it.name?.trim()) return toast('Ponele un nombre', 'error')
     setBusy(true)
     try {
-      await api.upsert({ ...it, name: it.name.trim() })
-      await useApp.getState().refreshSite()
+      const row = { ...it, name: it.name.trim(), id: it.id ?? crypto.randomUUID() } as CatalogItem
+      await saveCatalogDraft((items) => (items.some((x) => x.id === row.id) ? items.map((x) => (x.id === row.id ? { ...x, ...row } : x)) : [...items, row]))
       toast('Pieza guardada ✨')
       onDone()
     } catch (e) {
@@ -174,38 +175,51 @@ function Editor({ initial, onDone }: { initial: Partial<CatalogItem>; onDone: ()
   )
 }
 
+/** units left, saved live (orders take from it). Empty = no limit. */
+function StockControl({ item, live }: { item: CatalogItem; live: boolean }) {
+  const [v, setV] = useState(item.stock == null ? '' : String(item.stock))
+  const save = async (next: string) => {
+    const n = next.trim() === '' ? null : Math.max(0, Math.floor(Number(next)))
+    if (n !== null && !Number.isFinite(n)) return
+    setV(n == null ? '' : String(n))
+    try {
+      await catalogApi.setStock(item.id, n)
+      await useApp.getState().refreshSite()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+  if (!live) return <p className="mt-1 text-xs text-ink/45">Stock: publicá la pieza primero</p>
+  const n = item.stock
+  return (
+    <div className="mt-1 flex items-center gap-1.5 text-xs">
+      <span className={`font-bold ${n === 0 ? 'text-orange' : n != null && n <= 3 ? 'text-orange/80' : 'text-ink/55'}`}>{n === 0 ? 'Sin stock' : 'Stock'}</span>
+      <button type="button" onClick={() => save(String(Math.max(0, (n ?? 1) - 1)))} className="grid size-6 place-items-center rounded-full bg-cream font-bold" aria-label="Uno menos">
+        −
+      </button>
+      <input value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} onBlur={() => save(v)} inputMode="numeric" placeholder="∞" className="w-11 rounded-lg bg-cream px-1 py-0.5 text-center font-bold outline-none" aria-label="Unidades" />
+      <button type="button" onClick={() => save(String((n ?? 0) + 1))} className="grid size-6 place-items-center rounded-full bg-cream font-bold" aria-label="Uno más">
+        +
+      </button>
+    </div>
+  )
+}
+
 export default function AdminCatalog() {
-  const items = useApp((s) => s.catalog)
+  const { catalog: items, live } = useWorking()
   const [editing, setEditing] = useState<Partial<CatalogItem> | null>(null)
   const [cat, setCat] = useState<CatalogCategory>('cuenta')
   const shown = items.filter((i) => i.category === cat)
-  const seeded = items.some((i) => i.id.startsWith('seed-'))
 
   async function remove(i: CatalogItem) {
     if (!confirm(`¿Borrar "${i.name}"? Si solo no hay stock, mejor ocultala.`)) return
-    await api.remove(i.id)
-    await useApp.getState().refreshSite()
+    await saveCatalogDraft((items) => items.filter((x) => x.id !== i.id))
   }
   async function toggle(i: CatalogItem) {
-    await api.upsert({ ...i, active: !i.active })
-    await useApp.getState().refreshSite()
+    await saveCatalogDraft((items) => items.map((x) => (x.id === i.id ? { ...x, active: !i.active } : x)))
   }
-  async function importSeed() {
-    await api.importDefaults()
-    await useApp.getState().refreshSite()
-    toast('Catálogo inicial guardado. Ya podés editarlo.')
-  }
-
   return (
     <div>
-      {seeded && (
-        <div className="card mb-6 flex flex-wrap items-center justify-between gap-3 bg-yellow/60 p-4">
-          <p className="font-semibold">Estás viendo el catálogo inicial armado con las fotos del Drive. Guardalo para empezar a editarlo.</p>
-          <button onClick={importSeed} className="btn btn-blue btn-sm">
-            Guardar catálogo inicial
-          </button>
-        </div>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {CATS.map((c) => (
@@ -227,6 +241,7 @@ export default function AdminCatalog() {
               <p className="text-xs text-ink/55">
                 {i.category === 'pasante' ? i.shape : finishName(i.finish)} {i.price > 0 && `· $${i.price}`} {!i.active && '· oculta'}
               </p>
+              <StockControl key={`${i.id}-${i.stock}`} item={i} live={live.has(i.id)} />
             </div>
             <button onClick={() => toggle(i)} className="rounded-full px-2 py-1 text-lg hover:bg-cream" title={i.active ? 'Ocultar' : 'Mostrar'} aria-label={i.active ? 'Ocultar' : 'Mostrar'}>
               {i.active ? '👁️' : '🙈'}
