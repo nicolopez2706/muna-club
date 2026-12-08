@@ -12,13 +12,13 @@
   --color-cream: #fff7f2;
   --font-display: 'DynaPuff', system-ui, sans-serif;
   --font-sans: 'Manrope', system-ui, sans-serif;
-  --animate-marquee: marquee 28s linear infinite;
+  --animate-marquee: marquee 40s linear infinite;
   --animate-wiggle: wiggle 2.4s ease-in-out infinite;
   --animate-blob: blob 14s ease-in-out infinite;
 
   @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-100%, 0, 0); }
   }
   @keyframes wiggle {
     0%, 100% { transform: rotate(-3deg); }

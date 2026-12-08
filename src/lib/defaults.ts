@@ -43,7 +43,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     instagram: 'munaclub__',
     city: 'Córdoba, Argentina',
   },
-  pricing: { trenzado_con: 18000, trenzado_sin: 14000, regulable_con: 12000, regulable_sin: 9500, regulable_con_pronto: true, currency: 'ARS', show_prices: true },
+  pricing: { trenzado_con: 18000, trenzado_sin: 14000, regulable_con: 12000, regulable_sin: 9500, regulable_con_pronto: false, currency: 'ARS', show_prices: true },
   admins: ['guadacevedo@gmail.com'],
 }
 

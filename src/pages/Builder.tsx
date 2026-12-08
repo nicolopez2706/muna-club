@@ -434,13 +434,10 @@ export default function Builder() {
                     })}
                   </div>
                   {design.feature_ids.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold">Al frente:</span>
-                      {design.feature_ids.map((id, i) => (
-                        <button key={i} onClick={() => set({ feature_ids: design.feature_ids.filter((_, j) => j !== i) })} className="chip" data-on>
-                          {catalogById[id]?.name.replace('Pasante ', '')} ×
-                        </button>
-                      ))}
+                    <div className="card p-4">
+                      <span className="text-sm font-bold">Al frente ({design.feature_ids.length}/{MAX_FEATURES})</span>
+                      <PatternTray pattern={design.feature_ids} byId={catalogById} onChange={(feature_ids) => set({ feature_ids })} />
+                      {design.feature_ids.length > 1 && <p className="mt-2 text-xs text-ink/50">Arrastrá un pasante para cambiarlo de lugar. Tocalo para sacarlo.</p>}
                     </div>
                   )}
                   <button onClick={() => set({ feature_ids: [] })} className="text-sm font-semibold text-blue">

@@ -4,15 +4,16 @@
  * with a mouse, a finger on iPad/iPhone Safari, or a pen.
  */
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CatalogItem } from '../lib/types'
 import Swatch from './Swatch'
 
 export default function PatternTray({ pattern, byId, onChange }: { pattern: string[]; byId: Record<string, CatalogItem>; onChange: (p: string[]) => void }) {
   const box = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ idx: number; x: number; y: number; moved: boolean } | null>(null)
+  // the piece in your hand follows the finger 1:1 (written straight to the DOM, no re-render per move);
+  // the others slide out of the way with a spring when it passes over them
+  const drag = useRef<{ idx: number; el: HTMLElement; x: number; y: number; gx: number; gy: number; px: number; py: number; tx: number; ty: number; moved: boolean } | null>(null)
   const [held, setHeld] = useState<number | null>(null)
-  // latest values for the window listeners
   const live = useRef({ pattern, onChange })
   live.current = { pattern, onChange }
 
@@ -20,54 +21,83 @@ export default function PatternTray({ pattern, byId, onChange }: { pattern: stri
   const seen: Record<string, number> = {}
   const keys = pattern.map((id) => `${id}#${(seen[id] = (seen[id] ?? 0) + 1)}`)
 
-  const nearest = (x: number, y: number) => {
-    const els = [...(box.current?.querySelectorAll<HTMLElement>('[data-slot]') ?? [])]
-    let best = -1
-    let bd = Infinity
-    els.forEach((el) => {
-      const r = el.getBoundingClientRect()
-      const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y)
-      if (d < bd) {
-        bd = d
-        best = Number(el.dataset.slot)
-      }
-    })
-    return best
+  /** keep the held piece under the finger, measured from where it sits in the row right now */
+  const follow = () => {
+    const d = drag.current
+    if (!d?.moved) return
+    const r = d.el.getBoundingClientRect()
+    const cx = r.left + r.width / 2 - d.tx
+    const cy = r.top + r.height / 2 - d.ty
+    d.tx = d.px - d.gx - cx
+    d.ty = d.py - d.gy - cy
+    d.el.style.transform = `translate3d(${d.tx}px, ${d.ty}px, 0) scale(1.15)`
   }
 
+  // after the row re-orders, the held piece has a new home: re-aim it before the paint
+  useLayoutEffect(follow, [pattern])
+
   useEffect(() => {
+    let raf = 0
     const move = (e: PointerEvent) => {
       const d = drag.current
       if (!d) return
-      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return
+      d.px = e.clientX
+      d.py = e.clientY
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return
       e.preventDefault()
-      d.moved = true
-      setHeld(d.idx)
-      const to = nearest(e.clientX, e.clientY)
-      if (to >= 0 && to !== d.idx) {
-        const next = [...live.current.pattern]
-        const [m] = next.splice(d.idx, 1)
-        next.splice(to, 0, m)
-        d.idx = to
-        setHeld(to)
-        live.current.onChange(next)
+      if (!d.moved) {
+        d.moved = true
+        setHeld(d.idx)
       }
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        follow()
+        // swap when the finger is closer to another piece's centre than to the held one's own place
+        const els = [...(box.current?.querySelectorAll<HTMLElement>('[data-slot]') ?? [])]
+        let best = d.idx
+        let bd = Infinity
+        els.forEach((el) => {
+          const r = el.getBoundingClientRect()
+          const self = el === d.el
+          const cx = r.left + r.width / 2 - (self ? d.tx : 0)
+          const cy = r.top + r.height / 2 - (self ? d.ty : 0)
+          const dist = Math.hypot(cx - d.px, cy - d.py)
+          if (dist < bd) {
+            bd = dist
+            best = Number(el.dataset.slot)
+          }
+        })
+        if (best >= 0 && best !== d.idx) {
+          const next = [...live.current.pattern]
+          const [m] = next.splice(d.idx, 1)
+          next.splice(best, 0, m)
+          d.idx = best
+          setHeld(best)
+          live.current.onChange(next)
+        }
+      })
     }
-    const up = () => {
+    const end = (tap: boolean) => {
       const d = drag.current
       drag.current = null
+      cancelAnimationFrame(raf)
+      if (d?.moved) {
+        // glide back into its slot
+        d.el.style.transition = 'transform 220ms cubic-bezier(.2,.8,.2,1)'
+        d.el.style.transform = ''
+        setTimeout(() => (d.el.style.transition = ''), 240)
+      }
       setHeld(null)
       // a tap (no movement) takes the piece out
-      if (d && !d.moved) live.current.onChange(live.current.pattern.filter((_, j) => j !== d.idx))
+      if (tap && d && !d.moved) live.current.onChange(live.current.pattern.filter((_, j) => j !== d.idx))
     }
-    const cancel = () => {
-      drag.current = null
-      setHeld(null)
-    }
+    const up = () => end(true)
+    const cancel = () => end(false)
     window.addEventListener('pointermove', move, { passive: false })
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', cancel)
     return () => {
+      cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', cancel)
@@ -80,21 +110,23 @@ export default function PatternTray({ pattern, byId, onChange }: { pattern: stri
         {pattern.map((id, i) => {
           const it = byId[id]
           if (!it) return null
+          const mine = held === i
           return (
             <motion.div
-              layout
+              layout={!mine}
               key={keys[i]}
               data-slot={i}
               role="button"
               tabIndex={0}
               aria-label={`${it.name}: arrastrá para mover, tocá para quitar`}
               initial={{ scale: 0 }}
-              animate={{ scale: held === i ? 1.15 : 1 }}
+              animate={{ scale: 1 }}
               exit={{ scale: 0 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
               onPointerDown={(e) => {
                 e.preventDefault()
-                drag.current = { idx: i, x: e.clientX, y: e.clientY, moved: false }
+                const r = e.currentTarget.getBoundingClientRect()
+                drag.current = { idx: i, el: e.currentTarget, x: e.clientX, y: e.clientY, gx: e.clientX - (r.left + r.width / 2), gy: e.clientY - (r.top + r.height / 2), px: e.clientX, py: e.clientY, tx: 0, ty: 0, moved: false }
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Enter') onChange(pattern.filter((_, j) => j !== i))
@@ -104,7 +136,7 @@ export default function PatternTray({ pattern, byId, onChange }: { pattern: stri
               onDragStart={(e) => e.preventDefault()}
               title={`${it.name}: arrastrá para mover, tocá para quitar`}
               style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'none' }}
-              className={`group relative select-none [&_*]:pointer-events-none ${held === i ? 'z-10 cursor-grabbing drop-shadow-[0_10px_12px_rgba(43,24,56,.35)]' : 'cursor-grab'}`}
+              className={`group relative select-none [&_*]:pointer-events-none ${mine ? 'z-20 cursor-grabbing drop-shadow-[0_10px_12px_rgba(43,24,56,.35)]' : 'cursor-grab'}`}
             >
               <Swatch item={it} size={60} />
               <span className="absolute -top-1 -right-1 hidden size-5 place-items-center rounded-full bg-orange text-xs font-bold text-white group-hover:grid">×</span>
