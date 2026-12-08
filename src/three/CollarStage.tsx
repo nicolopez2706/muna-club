@@ -12,7 +12,7 @@ export type Focus = 'hero' | 'all' | 'front' | 'side' | 'top' | 'dije'
 const TARGETS: Record<Focus, { pos: [number, number, number]; rot: [number, number, number]; scale: number }> = {
   hero: { pos: [0, 0.1, 0], rot: [-0.85, 0, 0], scale: 1.05 },
   all: { pos: [0, 0.15, 0], rot: [-0.8, 0, 0], scale: 1.05 },
-  front: { pos: [0, 1.05, -2.0], rot: [-1.2, 0, 0], scale: 1.75 },
+  front: { pos: [0, 1.75, -1.4], rot: [-0.5, 0, 0], scale: 1.6 },
   side: { pos: [0.2, 0.1, 0], rot: [-0.55, 0.75, 0.1], scale: 1.12 },
   top: { pos: [0, -0.2, 0], rot: [-1.05, 0, 0], scale: 1.05 },
   dije: { pos: [0, 1.15, 0], rot: [-0.55, 0, 0], scale: 0.92 },

@@ -370,8 +370,8 @@ export default function Builder() {
                     ))
                   )}
                   <div className="card p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-bold whitespace-nowrap">
                         Tus mostacillas ({design.pattern.length}/{MAX_PATTERN})
                       </span>
                       <div className="flex gap-2">
