@@ -233,7 +233,7 @@ function Pieces() {
           <div className="relative -mx-4 mt-2 h-[260px] md:-mx-16 md:h-[440px]">
             <div className="absolute inset-[15%] rounded-full bg-pink/30 blur-3xl" />
             <Suspense fallback={<StageFallback />}>
-              <CollarStage className="relative size-full" design={preview} byId={catalogById} focus="front" shadow={false} />
+              <CollarStage className="relative size-full" design={preview} byId={catalogById} focus="show" shadow={false} />
             </Suspense>
             <AnimatePresence mode="wait">
               {shown && (
