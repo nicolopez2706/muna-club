@@ -93,8 +93,15 @@ export default function Account() {
         <div>
           <p className="font-semibold text-ink/60">Mi cuenta</p>
           <h1 className="h-display text-5xl font-bold md:text-6xl">
-            Hola, <span className="text-pink">{(user.full_name || user.email).split(' ')[0]}</span> 👋
+            {user.full_name ? (
+              <>
+                Hola, <span className="text-pink">{user.full_name.split(' ')[0]}</span> 👋
+              </>
+            ) : (
+              <>Hola 👋</>
+            )}
           </h1>
+          {!user.full_name && <p className="mt-2 text-ink/65">Completá tu nombre en "Mis datos" así te saludamos bien.</p>}
         </div>
         <div className="flex gap-2">
           <button onClick={() => setPwOpen(true)} className="btn btn-ghost btn-sm">
