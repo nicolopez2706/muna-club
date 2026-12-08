@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { importFresh } from '../lib/lazy'
 import type { CatalogItem } from '../lib/types'
 
 type Thumbs = typeof import('../three/thumbs')
@@ -27,7 +28,7 @@ function usePieceImage(item: CatalogItem) {
   useEffect(() => {
     if (item.image_url) return
     let alive = true
-    loading ??= import('../three/thumbs').then((m) => (thumbs = m))
+    loading ??= importFresh(() => import('../three/thumbs')).then((m) => (thumbs = m))
     loading.then((m) => {
       const hit = m.cachedPieceImage(item)
       if (hit) return alive && setUrl(hit)

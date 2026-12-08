@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazyFresh } from '../lib/lazy'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Blobs from '../components/Blobs'
 import { MarkM } from '../components/Logo'
@@ -10,7 +11,7 @@ import type { CatalogCategory, CatalogItem, CollarDesign, CollarStyle } from '..
 import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
 
-const CollarStage = lazy(() => import('../three/CollarStage'))
+const CollarStage = lazyFresh(() => import('../three/CollarStage'))
 
 export function useMediaQuery(q: string) {
   const [m, setM] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)

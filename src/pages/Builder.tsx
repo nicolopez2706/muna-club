@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazyFresh } from '../lib/lazy'
+import { shrinkPhoto } from '../lib/photo'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Modal from '../components/Modal'
 import PetAvatar from '../components/PetAvatar'
@@ -16,8 +18,8 @@ import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
 import type { Focus } from '../three/CollarStage'
 
-const CollarStage = lazy(() => import('../three/CollarStage'))
-const TryOn = lazy(() => import('../three/TryOn'))
+const CollarStage = lazyFresh(() => import('../three/CollarStage'))
+const TryOn = lazyFresh(() => import('../three/TryOn'))
 
 const STEPS: { key: string; label: string; focus: Focus }[] = [
   { key: 'pet', label: 'Mascota', focus: 'all' },
@@ -80,7 +82,6 @@ export default function Builder() {
     if (!f) return
     setUploading(true)
     try {
-      const { shrinkPhoto } = await import('../three/TryOn')
       const small = await shrinkPhoto(f)
       if (pet && user) {
         const url = await uploadImage(small, 'pets')

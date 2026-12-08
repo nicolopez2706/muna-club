@@ -1,10 +1,11 @@
 import { useSearchParams } from 'react-router-dom'
-import { lazy, Suspense } from 'react'
+import { lazyFresh } from '../lib/lazy'
+import { Suspense } from 'react'
 import { BREEDS } from '../lib/breeds'
 import { DEFAULT_DESIGN } from '../lib/defaults'
 import { useApp } from '../store/app'
 
-const PetStage = lazy(() => import('../three/pets/PetStage'))
+const PetStage = lazyFresh(() => import('../three/pets/PetStage'))
 
 /** Gallery of every breed we model, with the collar on. */
 export default function Breeds() {

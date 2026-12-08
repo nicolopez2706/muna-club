@@ -77,16 +77,7 @@ function Fitted({ fit, aspect, design, byId, phone }: { fit: Fit; aspect: number
   )
 }
 
-export async function shrinkPhoto(file: File, max = 1400): Promise<File> {
-  const bmp = await createImageBitmap(file)
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(bmp.width * k)
-  c.height = Math.round(bmp.height * k)
-  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
-  const blob: Blob = await new Promise((res) => c.toBlob((b) => res(b!), 'image/jpeg', 0.86))
-  return new File([blob], 'mascota.jpg', { type: 'image/jpeg' })
-}
+export { shrinkPhoto } from '../lib/photo'
 
 export default function TryOn({
   photo,

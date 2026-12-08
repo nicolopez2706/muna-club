@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazyFresh } from '../lib/lazy'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Loader from '../components/Loader'
 import { orders } from '../lib/api'
@@ -9,7 +10,7 @@ import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
 import { STATUS } from './Account'
 
-const CollarStage = lazy(() => import('../three/CollarStage'))
+const CollarStage = lazyFresh(() => import('../three/CollarStage'))
 
 export default function OrderDone() {
   const { id } = useParams()

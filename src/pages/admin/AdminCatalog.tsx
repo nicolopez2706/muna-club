@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
+import { lazyFresh } from '../../lib/lazy'
 import Modal from '../../components/Modal'
 import Swatch, { finishName } from '../../components/Swatch'
 import { toast } from '../../components/Toast'
@@ -8,7 +9,7 @@ import { money } from '../../lib/order'
 import type { CatalogCategory, CatalogItem, CharmShape, Finish } from '../../lib/types'
 import { useApp } from '../../store/app'
 
-const CollarStage = lazy(() => import('../../three/CollarStage'))
+const CollarStage = lazyFresh(() => import('../../three/CollarStage'))
 
 const CATS: { v: CatalogCategory; label: string }[] = [
   { v: 'cuenta', label: 'Cuentas' },

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
+import { lazyFresh } from './lib/lazy'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Footer from './components/Footer'
 import Loader from './components/Loader'
@@ -8,12 +9,12 @@ import { Toaster } from './components/Toast'
 import Home from './pages/Home'
 import { useApp } from './store/app'
 
-const Login = lazy(() => import('./pages/Login'))
-const Account = lazy(() => import('./pages/Account'))
-const Builder = lazy(() => import('./pages/Builder'))
-const OrderDone = lazy(() => import('./pages/OrderDone'))
-const Admin = lazy(() => import('./pages/admin/Admin'))
-const Breeds = lazy(() => import('./pages/Breeds'))
+const Login = lazyFresh(() => import('./pages/Login'))
+const Account = lazyFresh(() => import('./pages/Account'))
+const Builder = lazyFresh(() => import('./pages/Builder'))
+const OrderDone = lazyFresh(() => import('./pages/OrderDone'))
+const Admin = lazyFresh(() => import('./pages/admin/Admin'))
+const Breeds = lazyFresh(() => import('./pages/Breeds'))
 
 function ScrollManager() {
   const { pathname, hash } = useLocation()
