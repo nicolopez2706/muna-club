@@ -11,6 +11,7 @@ import type { CatalogCategory, CatalogItem, CollarDesign, CollarStyle, Review } 
 import { reviews as reviewsApi } from '../lib/api'
 import { Stars } from '../components/ReviewForm'
 import { useApp } from '../store/app'
+import { photoSrc } from '../lib/photo'
 import { useDesign } from '../store/design'
 
 const CollarStage = lazyFresh(() => import('../three/CollarStage'))
@@ -121,18 +122,14 @@ function Hero() {
 }
 
 
-const B = `${import.meta.env.BASE_URL}brand/fotos/`
-const SHOTS = [
-  { src: 'post-club.webp', alt: 'Boston terrier sobre fondo lima: ¿estás listo para sumarte al club?', rot: -7 },
-  { src: 'collar-trenzado-balu.webp', alt: 'Collar trenzado rojo con chapita de hueso que dice BALU', rot: 4, main: true },
-  { src: 'post-lanzamiento.webp', alt: 'Perrito asomándose por un papel amarillo roto', rot: -3 },
-  { src: 'post-tranqui.webp', alt: 'Gato durmiendo: estamos preparando algo, vos tranqui', rot: 6 },
-  { src: 'post-personalidad.webp', alt: 'Salchicha en la cama: tu mascota tiene personalidad, que se note', rot: -5 },
-]
+const ROT = [-7, 4, -3, 6, -5]
 
 function Personality() {
   const area = useRef<HTMLDivElement>(null)
   const wide = useMediaQuery('(min-width: 1024px)') // the scattered, draggable collage needs room; smaller screens swipe
+  const gallery = useApp((s) => s.site.gallery ?? [])
+  const shots = gallery.slice(0, 5).map((g, i) => ({ ...g, rot: ROT[i], main: gallery.length > 1 ? i === 1 : i === 0 }))
+  if (!shots.length) return null
   return (
     <section className="relative overflow-hidden py-24">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
@@ -145,9 +142,9 @@ function Personality() {
         <p className="mt-4 max-w-xl text-lg text-ink/70">Cada collar sale de nuestras manos con su nombre, sus colores y su onda. {wide ? 'Arrastrá las fotos 👇' : 'Deslizá para ver más 👉'}</p>
       </div>
       <div ref={area} className="relative mx-auto mt-10 flex max-w-7xl snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-8 lg:h-[560px] lg:snap-none lg:overflow-visible lg:px-8">
-        {SHOTS.map((p, i) => (
+        {shots.map((p, i) => (
           <motion.figure
-            key={p.src}
+            key={p.url + i}
             drag={wide}
             dragConstraints={area}
             dragElastic={0.2}
@@ -159,8 +156,8 @@ function Personality() {
             transition={{ type: 'spring', stiffness: 120, damping: 16, delay: i * 0.08 }}
             className={`card shrink-0 snap-center overflow-hidden bg-white p-2.5 lg:cursor-grab lg:active:cursor-grabbing lg:absolute ${p.main ? 'w-72 lg:top-6 lg:left-[38%] lg:z-10 lg:w-[22rem]' : 'w-60 lg:w-64'} ${['lg:top-10 lg:left-[3%]', '', 'lg:top-24 lg:left-[20%]', 'lg:top-2 lg:right-[18%]', 'lg:top-28 lg:right-[2%]'][i]}`}
           >
-            <img src={B + p.src} alt={p.alt} draggable={false} loading="lazy" className="aspect-[4/5] w-full rounded-2xl object-cover select-none" />
-            {p.main && <figcaption className="px-2 pt-2.5 pb-1 font-extrabold text-lg">Collar trenzado + chapita con nombre</figcaption>}
+            <img src={photoSrc(p.url)} alt={p.alt} draggable={false} loading="lazy" className="aspect-[4/5] w-full rounded-2xl object-cover select-none" />
+            {p.main && p.caption && <figcaption className="px-2 pt-2.5 pb-1 font-extrabold text-lg">{p.caption}</figcaption>}
           </motion.figure>
         ))}
       </div>

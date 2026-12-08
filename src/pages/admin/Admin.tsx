@@ -18,7 +18,7 @@ const TABS = [
   { to: 'productos', label: 'Productos y precios', emoji: '📿' },
   { to: 'clientes', label: 'Clientes', emoji: '👥' },
   { to: 'opiniones', label: 'Opiniones', emoji: '⭐' },
-  { to: 'textos', label: 'Textos de la web', emoji: '✏️' },
+  { to: 'textos', label: 'Textos y fotos', emoji: '✏️' },
   { to: 'ajustes', label: 'Ajustes', emoji: '⚙️' },
 ]
 

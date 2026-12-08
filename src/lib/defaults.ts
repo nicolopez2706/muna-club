@@ -19,6 +19,13 @@ export const DEFAULT_CONTENT: SiteContent = {
       'Elegí cada cuenta, cada color y cada pasante. Mirá el collar de tu mascota armarse en 3D y lo hacemos a mano, pieza por pieza.',
     cta: 'Diseñar mi collar',
   },
+  gallery: [
+    { url: 'brand/fotos/post-club.webp', alt: 'Boston terrier sobre fondo lima: ¿estás listo para sumarte al club?' },
+    { url: 'brand/fotos/collar-trenzado-balu.webp', alt: 'Collar trenzado rojo con chapita de hueso que dice BALU', caption: 'Collar trenzado + chapita con nombre' },
+    { url: 'brand/fotos/post-lanzamiento.webp', alt: 'Perrito asomándose por un papel amarillo roto' },
+    { url: 'brand/fotos/post-tranqui.webp', alt: 'Gato durmiendo: estamos preparando algo, vos tranqui' },
+    { url: 'brand/fotos/post-personalidad.webp', alt: 'Salchicha en la cama: tu mascota tiene personalidad, que se note' },
+  ],
   marquee: ['hecho a mano', 'colores que alegran', 'a medida', 'para perros y gatos', 'pieza por pieza', 'muna club'],
   steps: [
     { title: 'Creá tu cuenta', text: 'Registrate en un minuto y sumá a tus mascotas con su nombre, medida de cuello y personalidad.' },

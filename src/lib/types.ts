@@ -161,6 +161,8 @@ export interface MailSettings {
 export interface SiteContent {
   hero: { kicker: string; title: string; highlight: string; subtitle: string; cta: string }
   marquee: string[]
+  /** home photo collage (max 5); the second one is the big one in the middle and shows its caption */
+  gallery: { url: string; alt: string; caption?: string }[]
   steps: { title: string; text: string }[]
   about: { title: string; text: string; signature: string }
   faq: { q: string; a: string }[]

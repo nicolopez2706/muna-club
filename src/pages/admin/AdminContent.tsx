@@ -2,6 +2,87 @@ import { useState, type ReactNode } from 'react'
 import { toast } from '../../components/Toast'
 import { saveContentDraft, useWorking } from './draft'
 import type { SiteContent } from '../../lib/types'
+import { uploadImage } from '../../lib/api'
+import { photoSrc, shrinkPhoto } from '../../lib/photo'
+
+type Photo = SiteContent['gallery'][number]
+const MAX_PHOTOS = 5
+
+/** the home collage: replace, reorder, describe, add or remove photos */
+function GalleryEditor({ items, onChange }: { items: Photo[]; onChange: (v: Photo[]) => void }) {
+  const [busy, setBusy] = useState<number | null>(null)
+  const set = (i: number, p: Partial<Photo>) => onChange(items.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  const move = (i: number, d: number) => {
+    const n = [...items]
+    const [x] = n.splice(i, 1)
+    n.splice(i + d, 0, x)
+    onChange(n)
+  }
+  async function upload(file: File, i: number) {
+    setBusy(i)
+    try {
+      const url = await uploadImage(await shrinkPhoto(file, 1600), 'site')
+      if (i >= items.length) onChange([...items, { url, alt: '' }])
+      else set(i, { url })
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const pick = (i: number) => (
+    <input
+      type="file"
+      accept="image/*"
+      className="hidden"
+      onChange={(e) => {
+        const f = e.target.files?.[0]
+        e.target.value = ''
+        if (f) upload(f, i)
+      }}
+    />
+  )
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {items.map((p, i) => (
+          <div key={p.url + i} className="rounded-2xl bg-ink/[.03] p-3">
+            <div className="relative">
+              <img src={photoSrc(p.url)} alt="" className="aspect-[4/5] w-full rounded-xl object-cover" />
+              {i === (items.length > 1 ? 1 : 0) && <span className="absolute top-2 left-2 rounded-full bg-pink px-2.5 py-0.5 text-xs font-bold text-white">Foto principal</span>}
+              {busy === i && <div className="absolute inset-0 grid place-items-center rounded-xl bg-white/70 font-bold">Subiendo…</div>}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <label className="btn btn-ghost btn-sm cursor-pointer">
+                Cambiar foto
+                {pick(i)}
+              </label>
+              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="btn btn-ghost btn-sm disabled:opacity-30" aria-label="Mover antes">
+                ←
+              </button>
+              <button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="btn btn-ghost btn-sm disabled:opacity-30" aria-label="Mover después">
+                →
+              </button>
+              <button type="button" disabled={items.length <= 1} onClick={() => confirm('¿Sacar esta foto de la portada?') && onChange(items.filter((_, j) => j !== i))} className="btn btn-ghost btn-sm disabled:opacity-30" aria-label="Sacar foto">
+                🗑️
+              </button>
+            </div>
+            <div className="mt-2 space-y-2">
+              <input className="input" placeholder="Qué se ve en la foto (para Google y lectores)" value={p.alt} onChange={(e) => set(i, { alt: e.target.value })} />
+              {i === (items.length > 1 ? 1 : 0) && <input className="input" placeholder="Texto debajo de la foto principal (opcional)" value={p.caption ?? ''} onChange={(e) => set(i, { caption: e.target.value })} />}
+            </div>
+          </div>
+        ))}
+        {items.length < MAX_PHOTOS && (
+          <label className="grid aspect-[4/5] cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-ink/20 text-center font-bold text-ink/60 hover:border-pink hover:text-pink">
+            {busy === items.length ? 'Subiendo…' : '+ Agregar foto'}
+            {pick(items.length)}
+          </label>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function Section({ title, hint, children, onSave, live = false }: { title: string; hint?: string; children: ReactNode; onSave: () => Promise<void>; live?: boolean }) {
   const [busy, setBusy] = useState(false)
@@ -116,6 +197,12 @@ export default function AdminContent() {
           onBlur={() => up('marquee', c.marquee.filter(Boolean))}
         />
       </Section>
+
+      <div className="lg:col-span-2">
+        <Section title="Fotos de la portada" hint={`Las que se pueden arrastrar en el inicio (hasta ${MAX_PHOTOS}). La segunda es la principal, más grande y en el medio.`} onSave={() => saveContentDraft('gallery', c.gallery)}>
+          <GalleryEditor items={c.gallery ?? []} onChange={(v) => up('gallery', v)} />
+        </Section>
+      </div>
 
       <Section title="Cómo funciona" onSave={() => saveContentDraft('steps', c.steps)}>
         <ListEditor items={c.steps} onChange={(v) => up('steps', v)} blank={{ title: '', text: '' }} addLabel="Agregar paso" fields={[{ key: 'title', label: 'Título' }, { key: 'text', label: 'Texto', area: true }]} />

@@ -26,3 +26,6 @@ export async function shrinkPhoto(file: File, max = 1400): Promise<File> {
   const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('No pudimos leer la foto'))), 'image/jpeg', 0.86))
   return new File([blob], 'mascota.jpg', { type: 'image/jpeg' })
 }
+
+/** photos set in the panel are full URLs; the built-in ones live in /public */
+export const photoSrc = (url: string) => (/^(https?:|data:|blob:)/.test(url) ? url : `${import.meta.env.BASE_URL}${url.replace(/^\//, '')}`)
