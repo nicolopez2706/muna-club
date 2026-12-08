@@ -98,11 +98,14 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
   item({ category: 'pasante', name: 'Pasante infantil variado', color: '#9ED9D2', shape: 'variado' }),
 ]
 
+/** undyed cord shown until the customer picks the real colours */
+export const NEUTRAL_CORD = '#D6D0C8'
+
 export const DEFAULT_DESIGN: CollarDesign = {
   style: 'cuentas',
   neck_cm: 30,
   pattern: [], // a new design starts empty: the customer adds every piece
-  braid_colors: ['#E8178A', '#F7C81E'],
+  braid_colors: [NEUTRAL_CORD, NEUTRAL_CORD],
   dije: false,
   dije_color: '#FF87EB',
   dije_shape: 'hueso',

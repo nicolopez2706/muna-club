@@ -8,7 +8,7 @@ import PetForm, { speciesEmoji } from '../components/PetForm'
 import Swatch, { finishName } from '../components/Swatch'
 import { toast } from '../components/Toast'
 import { auth as authApi, orders, pets as petsApi, uploadImage } from '../lib/api'
-import { BRAID_COLORS, DIJE_COLORS } from '../lib/defaults'
+import { BRAID_COLORS, DIJE_COLORS, NEUTRAL_CORD } from '../lib/defaults'
 import { MAX_BEADS, dijeAvailable, estimate, priceOf, styleName, money, pieceCounts, summarize } from '../lib/order'
 import type { CatalogItem, Pet } from '../lib/types'
 import { surprisePattern } from '../lib/surprise'
@@ -129,7 +129,7 @@ export default function Builder() {
     setPet(p.id)
     if (p.neck_cm) set({ neck_cm: p.neck_cm, neck_set: true })
     if (!design.engraving) set({ engraving: p.name })
-    if (p.favorite_color && design.style === 'trenzado') set({ braid_colors: [p.favorite_color, ...design.braid_colors.slice(1, 2)] })
+    if (p.favorite_color && design.style === 'trenzado') set({ braid_colors: [p.favorite_color, design.braid_colors[1] && design.braid_colors[1] !== NEUTRAL_CORD ? design.braid_colors[1] : p.favorite_color] })
   }
 
   function surprise() {
@@ -145,6 +145,10 @@ export default function Builder() {
     if (!design.neck_set) {
       go(STEPS.findIndex((s) => s.key === 'size'))
       return toast('Falta la medida del cuello', 'error')
+    }
+    if (design.braid_colors.includes(NEUTRAL_CORD)) {
+      go(STEPS.findIndex((s) => s.key === 'pattern'))
+      return toast('Falta elegir el color del hilo', 'error')
     }
     const dijeOn = design.dije && dijeAvailable(design.style, site.pricing)
     const phone = (phoneDraft ?? user.phone ?? '').trim()
@@ -171,7 +175,8 @@ export default function Builder() {
 
   const current = STEPS[step]
   const needsNeck = current.key === 'size' && !design.neck_set // both styles need the neck measure
-  const canNext = !needsNeck
+  const needsColor = current.key === 'pattern' && design.braid_colors.includes(NEUTRAL_CORD)
+  const canNext = !needsNeck && !needsColor
 
   return (
     <div className="lg:grid lg:min-h-[calc(100vh-72px)] lg:grid-cols-[1.25fr_1fr]">
@@ -341,7 +346,7 @@ export default function Builder() {
                       <span className="label">Color del cordón</span>
                       <div className="flex flex-wrap gap-2">
                         {BRAID_COLORS.map((c) => (
-                          <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => set({ braid_colors: [c.hex, design.braid_colors[1] ?? c.hex] })} className={`size-11 rounded-full ring-2 transition ${design.braid_colors[0] === c.hex ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20 hover:scale-105'}`} style={{ background: cordBg(c.hex) }} />
+                          <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => set({ braid_colors: [c.hex, design.braid_colors[1] && design.braid_colors[1] !== NEUTRAL_CORD ? design.braid_colors[1] : c.hex] })} className={`size-11 rounded-full ring-2 transition ${design.braid_colors[0] === c.hex ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20 hover:scale-105'}`} style={{ background: cordBg(c.hex) }} />
                         ))}
                       </div>
                     </div>
@@ -359,6 +364,8 @@ export default function Builder() {
                                 const next = design.braid_colors.slice(0, 2)
                                 while (next.length < 2) next.push(next[0] ?? c.hex)
                                 next[slot] = c.hex
+                                // the first pick dyes both threads; a second pick makes it two-colour
+                                if (next[1 - slot] === NEUTRAL_CORD) next[1 - slot] = c.hex
                                 set({ braid_colors: next })
                               }}
                               className={`size-11 rounded-full ring-2 transition ${design.braid_colors[slot] === c.hex ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
@@ -586,7 +593,7 @@ export default function Builder() {
               ←
             </button>
             <button onClick={() => go(step + 1)} disabled={!canNext} className="btn btn-blue flex-1 text-lg">
-              {needsNeck ? 'Poné la medida del cuello' : step === 0 && !petId && user ? 'Seguir sin elegir' : 'Siguiente →'}
+              {needsNeck ? 'Poné la medida del cuello' : needsColor ? 'Elegí el color del hilo' : step === 0 && !petId && user ? 'Seguir sin elegir' : 'Siguiente →'}
             </button>
           </div>
         )}
