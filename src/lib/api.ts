@@ -141,6 +141,12 @@ export const auth = {
     if (error) throw new Error(translateAuthError(error.message))
   },
 
+  async updatePassword(password: string) {
+    if (!supabase) return
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw new Error(translateAuthError(error.message))
+  },
+
   async signOut() {
     if (!supabase) {
       demo.update((db) => (db.session = null))
@@ -174,6 +180,8 @@ function translateAuthError(msg: string) {
   if (/already registered/i.test(msg)) return 'Ya existe una cuenta con ese email. Probá iniciar sesión.'
   if (/password should be/i.test(msg)) return 'La contraseña tiene que tener al menos 6 caracteres.'
   if (/email not confirmed/i.test(msg)) return 'Confirmá tu email con el link que te mandamos.'
+  if (/different from the old/i.test(msg)) return 'Elegí una contraseña distinta a la anterior.'
+  if (/rate limit|security purposes/i.test(msg)) return 'Esperá un minuto antes de pedir otro link.'
   return msg
 }
 

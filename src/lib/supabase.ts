@@ -8,3 +8,10 @@ export const supabase: SupabaseClient | null =
   url && key && !url.includes('xxxxxxxx') ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } }) : null
 
 export const DEMO_MODE = !supabase
+
+/** Set when the user arrives from a "reset password" email; Account then asks for a new password. */
+export const RECOVERY_KEY = 'muna-recovery'
+if (typeof location !== 'undefined' && /type=recovery/.test(location.hash + location.search)) sessionStorage.setItem(RECOVERY_KEY, '1')
+supabase?.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') sessionStorage.setItem(RECOVERY_KEY, '1')
+})

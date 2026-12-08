@@ -10,6 +10,7 @@ import { StatusBadge, statusDef, useStatuses } from '../components/Status'
 import ReviewForm from '../components/ReviewForm'
 import type { Order, Pet, Review } from '../lib/types'
 import { useApp } from '../store/app'
+import { RECOVERY_KEY } from '../lib/supabase'
 import { useDesign } from '../store/design'
 
 function age(b?: string | null) {
@@ -32,6 +33,9 @@ export default function Account() {
   const setDesign = useDesign((s) => s.set)
   const setStep = useDesign((s) => s.setStep)
   const nav = useNavigate()
+  const [pwOpen, setPwOpen] = useState(() => sessionStorage.getItem(RECOVERY_KEY) === '1')
+  const [pw, setPw] = useState('')
+  const [pwBusy, setPwBusy] = useState(false)
 
   const load = useCallback(async () => {
     const [p, o, r] = await Promise.all([petsApi.mine(), ordersApi.mine(), reviewsApi.mine().catch(() => [])])
@@ -57,6 +61,23 @@ export default function Account() {
     nav('/disenar')
   }
 
+  async function savePassword(e: React.FormEvent) {
+    e.preventDefault()
+    if (pw.length < 6) return toast('Tiene que tener al menos 6 caracteres', 'error')
+    setPwBusy(true)
+    try {
+      await auth.updatePassword(pw)
+      sessionStorage.removeItem(RECOVERY_KEY)
+      setPw('')
+      setPwOpen(false)
+      toast('Contraseña nueva guardada')
+    } catch (err) {
+      toast((err as Error).message, 'error')
+    } finally {
+      setPwBusy(false)
+    }
+  }
+
   async function saveProfile() {
     try {
       await auth.updateProfile(profile)
@@ -75,9 +96,35 @@ export default function Account() {
             Hola, <span className="text-pink">{(user.full_name || user.email).split(' ')[0]}</span> 👋
           </h1>
         </div>
-        <button onClick={() => auth.signOut()} className="btn btn-ghost btn-sm">
-          Cerrar sesión
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setPwOpen(true)} className="btn btn-ghost btn-sm">
+            Cambiar contraseña
+          </button>
+          <button onClick={() => auth.signOut()} className="btn btn-ghost btn-sm">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+
+      <Modal
+        open={pwOpen}
+        onClose={() => {
+          sessionStorage.removeItem(RECOVERY_KEY)
+          setPwOpen(false)
+        }}
+        title="Elegí tu contraseña nueva"
+      >
+        <form onSubmit={savePassword} className="space-y-4">
+          <div>
+            <label className="label" htmlFor="newpw">Contraseña nueva</label>
+            <input id="newpw" className="input" type="password" minLength={6} required autoFocus autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          </div>
+          <button disabled={pwBusy} className="btn btn-primary w-full">
+            {pwBusy ? 'Guardando…' : 'Guardar contraseña'}
+          </button>
+        </form>
+      </Modal>
+      <div className="hidden">
       </div>
 
       <section className="mt-12">
