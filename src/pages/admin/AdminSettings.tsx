@@ -123,11 +123,15 @@ function MailSection() {
           <input id="mpw" type="password" autoComplete="new-password" className="input" value={m.password} onChange={(e) => set({ password: e.target.value.replace(/\s/g, '') })} placeholder="16 letras de Google" />
         </div>
         <Field label="Avisos de pedidos nuevos a" type="email" value={m.notify_to} onChange={(v) => set({ notify_to: v.trim() })} />
-        <div className="grid grid-cols-[1fr_90px] gap-2">
+      </div>
+      <details className="rounded-2xl bg-ink/[.03] px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-bold">Solo si no usás Gmail</summary>
+        <p className="mt-2 text-ink/60">Con Gmail no toques nada. Si usás otro correo (Outlook, el de tu dominio…), poné los datos de envío que te da ese servicio.</p>
+        <div className="mt-3 grid grid-cols-[1fr_90px] gap-2">
           <Field label="Servidor" value={m.host} onChange={(v) => set({ host: v.trim() })} />
           <Field label="Puerto" type="number" value={m.port} onChange={(v) => set({ port: Number(v) || 465 })} />
         </div>
-      </div>
+      </details>
       <label className="flex cursor-pointer items-center gap-3">
         <input type="checkbox" className="size-5 accent-pink" checked={m.on_new_order} onChange={(e) => set({ on_new_order: e.target.checked })} />
         Pedido nuevo: confirmación al cliente y aviso a la tienda
