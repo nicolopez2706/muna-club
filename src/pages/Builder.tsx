@@ -23,9 +23,9 @@ const STEPS: { key: string; label: string; focus: Focus }[] = [
   { key: 'pet', label: 'Mascota', focus: 'all' },
   { key: 'style', label: 'Estilo', focus: 'all' },
   { key: 'size', label: 'Medida', focus: 'top' },
-  { key: 'pattern', label: 'Mostacillas', focus: 'front' },
-  { key: 'front', label: 'Pasantes', focus: 'front' },
-  { key: 'details', label: 'Dije', focus: 'dije' },
+  { key: 'pattern', label: 'Mostacillas', focus: 'top' },
+  { key: 'front', label: 'Pasantes', focus: 'top' },
+  { key: 'details', label: 'Dije', focus: 'top' },
   { key: 'review', label: 'Resumen', focus: 'all' },
 ]
 const MAX_PATTERN = MAX_BEADS
