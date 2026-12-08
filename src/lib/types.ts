@@ -77,6 +77,8 @@ export interface CollarDesign {
   dije: boolean
   dije_color: string
   dije_shape: DijeShape
+  /** phone printed on paper inside the dije; can differ from the account phone */
+  dije_phone?: string
   /** the customer set the neck size on purpose (required for the braided collar, which has a fixed buckle) */
   neck_set?: boolean
   /** pasantes placed at the front of the collar (0-3) */

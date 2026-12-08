@@ -66,16 +66,6 @@ export default function Builder() {
   const [addPet, setAddPet] = useState(false)
   const [filter, setFilter] = useState<string>('todas')
   const [busy, setBusy] = useState(false)
-  const [phoneDraft, setPhoneDraft] = useState<string | null>(null)
-  async function savePhone() {
-    if (phoneDraft === null || !user || phoneDraft.trim() === (user.phone ?? '')) return
-    try {
-      await authApi.updateProfile({ phone: phoneDraft.trim() })
-      toast('Teléfono guardado en tu cuenta')
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    }
-  }
   const nav = useNavigate()
 
   useEffect(() => {
@@ -151,7 +141,7 @@ export default function Builder() {
       return toast('Falta elegir el color del hilo', 'error')
     }
     const dijeOn = design.dije && dijeAvailable(design.style, site.pricing)
-    const phone = (phoneDraft ?? user.phone ?? '').trim()
+    const phone = (design.dije_phone ?? user.phone ?? '').trim()
     if (dijeOn && !phone) {
       go(STEPS.findIndex((s) => s.key === 'details'))
       return toast('Necesitamos tu teléfono para el dorso del dije', 'error')
@@ -160,11 +150,13 @@ export default function Builder() {
       go(STEPS.findIndex((s) => s.key === 'details'))
       return toast('Escribí el nombre de tu mascota para el dije', 'error')
     }
-    if (dijeOn && phone !== (user.phone ?? '')) await authApi.updateProfile({ phone }).catch(() => {})
+    // an account without a phone keeps this one as its contact too
+    if (dijeOn && !user.phone) await authApi.updateProfile({ phone }).catch(() => {})
     setBusy(true)
     try {
-      const summary = summarize(design, catalogById, pet, { ...user, phone: phone || user.phone }, total, site)
-      const o = await orders.create({ pet_id: pet?.id ?? null, pet_snapshot: pet, customer_snapshot: { full_name: user.full_name, email: user.email, phone: phone || user.phone, city: user.city }, design, summary, total })
+      const final = dijeOn ? { ...design, dije_phone: phone } : design
+      const summary = summarize(final, catalogById, pet, user, total, site)
+      const o = await orders.create({ pet_id: pet?.id ?? null, pet_snapshot: pet, customer_snapshot: { full_name: user.full_name, email: user.email, phone: user.phone || phone, city: user.city }, design: final, summary, total })
       nav(`/pedido/${o.id}`)
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -184,7 +176,7 @@ export default function Builder() {
       <div className="sticky top-[64px] z-10 h-[42vh] overflow-hidden border-b-2 border-ink stage-bg lg:top-[72px] lg:h-[calc(100vh-72px)] lg:border-r-2 lg:border-b-0">
         <Suspense fallback={null}>
           {view === 'pet' && photo ? (
-            <TryOn className="relative size-full" photo={photo} design={design} byId={catalogById} phone={phoneDraft ?? user?.phone} storageKey={pet?.id ?? 'local'} />
+            <TryOn className="relative size-full" photo={photo} design={design} byId={catalogById} phone={design.dije_phone ?? user?.phone} storageKey={pet?.id ?? 'local'} />
           ) : view === 'pet' ? (
             <div className="grid size-full place-items-center p-6 text-center">
               <label className="flex max-w-xs cursor-pointer flex-col items-center gap-3 rounded-[28px] border-2 border-dashed border-ink/40 bg-white/70 px-6 py-8 backdrop-blur transition hover:border-pink">
@@ -196,7 +188,7 @@ export default function Builder() {
               </label>
             </div>
           ) : (
-            <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} phone={phoneDraft ?? user?.phone} focus={current.focus} spin={current.key === 'review'} confetti={current.key === 'review'} />
+            <CollarStage className="relative size-full cursor-grab active:cursor-grabbing" design={design} byId={catalogById} phone={design.dije_phone ?? user?.phone} focus={current.focus} spin={current.key === 'review'} confetti={current.key === 'review'} />
           )}
         </Suspense>
         {(
@@ -515,13 +507,10 @@ export default function Builder() {
                   )}
                   {design.dije && dijeAvailable(design.style, site.pricing) && (
                     <div className="card space-y-2 bg-yellow/30 p-4">
-                      <label className="label" htmlFor="dphone">📞 Atrás del dije va tu teléfono</label>
+                      <label className="label" htmlFor="dphone">📞 Teléfono para atrás del dije</label>
                       <p className="text-sm text-ink/65">Lo imprimimos en un papelito y queda sellado dentro de la resina, por si {petName} se pierde.</p>
-                      {user ? (
-                        <input id="dphone" type="tel" className="input" placeholder="351 123 4567" value={phoneDraft ?? user.phone ?? ''} onChange={(e) => setPhoneDraft(e.target.value)} onBlur={savePhone} />
-                      ) : (
-                        <p className="text-sm font-semibold">Te lo pedimos al crear tu cuenta, antes de enviar el pedido.</p>
-                      )}
+                      <input id="dphone" type="tel" inputMode="tel" autoComplete="tel" className="input text-base" placeholder="351 123 4567" value={design.dije_phone ?? user?.phone ?? ''} onChange={(e) => set({ dije_phone: e.target.value.slice(0, 20) })} />
+                      <p className="text-xs text-ink/55">{user?.phone ? 'Puede ser otro número que el de tu cuenta: el que quieras que llamen si la encuentran.' : 'El número al que tienen que llamar si la encuentran.'}</p>
                     </div>
                   )}
                   <div>

@@ -57,7 +57,7 @@ export function summarize(design: CollarDesign, byId: Record<string, CatalogItem
   const feats = design.feature_ids.map((id) => byId[id]?.name).filter(Boolean)
   if (feats.length) lines.push(`⭐ *Pasantes al frente:* ${feats.join(', ')}`)
   if (design.dije && design.engraving.trim()) lines.push(`✍️ *Nombre en el dije (letras):* ${design.engraving.trim().toUpperCase()}`)
-  if (design.dije && me?.phone) lines.push(`📞 *Teléfono atrás del dije:* ${me.phone}`)
+  if (design.dije && (design.dije_phone || me?.phone)) lines.push(`📞 *Teléfono atrás del dije:* ${design.dije_phone || me?.phone}`)
   lines.push('')
   lines.push('*Piezas necesarias:*')
   for (const p of pieceCounts(design, byId)) lines.push(`• ${p.qty} × ${p.item.name}`)
