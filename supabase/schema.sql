@@ -13,7 +13,7 @@ create table if not exists public.site_content (
   updated_at timestamptz not null default now()
 );
 
--- Admins iniciales. Para sumar a alguien más: Panel admin > Precios y contacto > Administradores.
+-- Admins iniciales. Para sumar a alguien más: Panel admin > Admins.
 insert into public.site_content (key, value)
 values ('admins', '["guadacevedo@gmail.com", "nicolopez27060@gmail.com"]'::jsonb)
 on conflict (key) do update

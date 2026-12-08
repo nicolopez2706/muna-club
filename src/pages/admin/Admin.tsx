@@ -5,12 +5,14 @@ import AdminCatalog from './AdminCatalog'
 import AdminContent from './AdminContent'
 import AdminOrders from './AdminOrders'
 import AdminSettings from './AdminSettings'
+import AdminTeam from './AdminTeam'
 
 const TABS = [
   { to: 'pedidos', label: 'Pedidos', emoji: '📦' },
   { to: 'catalogo', label: 'Piezas', emoji: '📿' },
   { to: 'textos', label: 'Textos de la web', emoji: '✏️' },
   { to: 'ajustes', label: 'Precios y contacto', emoji: '⚙️' },
+  { to: 'equipo', label: 'Admins', emoji: '👥' },
 ]
 
 export default function Admin() {
@@ -44,6 +46,7 @@ export default function Admin() {
           <Route path="catalogo" element={<AdminCatalog />} />
           <Route path="textos" element={<AdminContent />} />
           <Route path="ajustes" element={<AdminSettings />} />
+          <Route path="equipo" element={<AdminTeam />} />
         </Routes>
       </div>
     </div>

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { content } from '../../lib/api'
-import { DEMO_MODE } from '../../lib/supabase'
 import type { SiteContent } from '../../lib/types'
 import { useApp } from '../../store/app'
 import { Field, Section } from './AdminContent'
@@ -9,7 +8,6 @@ export default function AdminSettings() {
   const site = useApp((s) => s.site)
   const [contact, setContact] = useState(site.contact)
   const [pricing, setPricing] = useState<SiteContent['pricing']>(site.pricing)
-  const [admins, setAdmins] = useState(site.admins.join('\n'))
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -37,10 +35,6 @@ export default function AdminSettings() {
         </label>
       </Section>
 
-      <Section title="Administradores" hint="Un email por línea. Estas personas ven el panel." onSave={() => content.save('admins', admins.split(/\s+/).map((a) => a.trim().toLowerCase()).filter(Boolean))}>
-        <textarea className="input font-mono text-sm" rows={4} value={admins} onChange={(e) => setAdmins(e.target.value)} />
-        {DEMO_MODE && <p className="text-sm text-orange">En modo demo cualquier cuenta entra al panel. Con Supabase solo estos emails.</p>}
-      </Section>
     </div>
   )
 }
