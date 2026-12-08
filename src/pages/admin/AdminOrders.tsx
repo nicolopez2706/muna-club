@@ -6,6 +6,7 @@ import { toast } from '../../components/Toast'
 import { orders as api, newOrderCode } from '../../lib/api'
 import { DEFAULT_DESIGN } from '../../lib/defaults'
 import { money, parseWhatsApp, styleName, whatsappLink } from '../../lib/order'
+import { fillTemplate, statusMessages } from '../../lib/mailTemplate'
 import type { CollarDesign, Order } from '../../lib/types'
 import { useApp } from '../../store/app'
 
@@ -261,6 +262,21 @@ export default function AdminOrders() {
                         onBlur={(e) => e.target.value !== (o.admin_note ?? '') && act(() => api.update(o.id, { admin_note: e.target.value }), 'Nota guardada')}
                       />
                     </div>
+                    {!trash && statusMessages(st).wa && (
+                      c.phone ? (
+                        <a
+                          className="btn btn-primary w-full"
+                          style={{ background: '#25D366' }}
+                          target="_blank"
+                          rel="noreferrer"
+                          href={whatsappLink(waNumber(c.phone), fillTemplate(statusMessages(st).wa!, { nombre: (c.full_name ?? '').split(' ')[0], mascota: o.pet_snapshot?.name ?? 'tu mascota', codigo: o.code ?? '', estado: st.label }))}
+                        >
+                          📲 Avisarle por WhatsApp ({st.label})
+                        </a>
+                      ) : (
+                        <p className="rounded-2xl bg-cream p-3 text-sm text-ink/60">Este cliente no cargó WhatsApp en su cuenta: escribile por email.</p>
+                      )
+                    )}
                     {c.phone && (
                       <a className="btn btn-ghost btn-sm w-full" target="_blank" rel="noreferrer" href={whatsappLink(waNumber(c.phone), `¡Hola ${c.full_name ?? ''}! Te escribo de Muna Club por tu pedido ${o.code ?? ''} 🐾`)}>
                         Escribirle por WhatsApp

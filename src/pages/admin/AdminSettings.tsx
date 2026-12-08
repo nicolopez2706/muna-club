@@ -7,6 +7,7 @@ import type { MailSettings, SiteContent, StatusDef } from '../../lib/types'
 import { useApp } from '../../store/app'
 import { Field, Section } from './AdminContent'
 import { saveContentDraft, useWorking } from './draft'
+import { DEFAULT_STATUS_MESSAGES, fillTemplate, mailHtml, statusMessages } from '../../lib/mailTemplate'
 import { STATUS_COLORS, StatusBadge } from '../../components/Status'
 
 /** collar prices (part of "Productos y precios"; saved as a draft like the pieces) */
@@ -34,6 +35,8 @@ function StatusesSection() {
   const site = useApp((s) => s.liveSite)
   const [list, setList] = useState<StatusDef[]>(site.order_statuses?.length ? site.order_statuses : DEFAULT_CONTENT.order_statuses)
   const set = (i: number, p: Partial<StatusDef>) => setList(list.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  const [msgOpen, setMsgOpen] = useState<string | null>(null)
+  const [preview, setPreview] = useState<StatusDef | null>(null)
   const move = (i: number, d: number) => {
     const n = [...list]
     const [x] = n.splice(i, 1)
@@ -46,7 +49,7 @@ function StatusesSection() {
       title="Estados de los pedidos"
       hint="Armalos a tu manera. El primero es el que recibe cada pedido nuevo."
       onSave={async () => {
-        const clean = list.filter((s) => s.label.trim()).map((s) => ({ ...s, label: s.label.trim() }))
+        const clean = list.filter((s) => s.label.trim()).map((s) => ({ ...s, ...statusMessages(s), label: s.label.trim() }))
         if (!clean.some((s) => s.key === 'nuevo')) throw new Error('El primer estado no se puede borrar')
         await content.save('order_statuses', clean)
         await useApp.getState().refreshSite()
@@ -82,14 +85,90 @@ function StatusesSection() {
                 </button>
               )}
             </span>
+            {st.key !== 'nuevo' && (
+              <button type="button" onClick={() => setMsgOpen(msgOpen === st.key ? null : st.key)} className="basis-full text-left text-sm font-semibold text-blue">
+                {msgOpen === st.key ? '▾' : '▸'} Mensajes al cliente
+                <span className="font-normal text-ink/55">
+                  {' '}
+                  · mail {statusMessages(st).mail?.on ? 'sí' : 'no'} · WhatsApp {statusMessages(st).wa ? 'sí' : 'no'}
+                </span>
+              </button>
+            )}
+            {msgOpen === st.key && <StatusMessagesEditor st={st} onChange={(p) => set(i, p)} onPreview={() => setPreview(st)} />}
           </div>
         ))}
       </div>
       <button type="button" onClick={() => setList([...list, { key: `st_${Date.now().toString(36)}`, label: 'Nuevo estado', color: 'bg-blush' }])} className="btn btn-ghost btn-sm">
         + Agregar estado
       </button>
+      {preview && <MailPreview st={preview} onClose={() => setPreview(null)} />}
       <p className="text-xs text-ink/50">Si borrás un estado que tienen pedidos, esos pedidos se muestran como "{list[0]?.label}" hasta que les cambies el estado.</p>
     </Section>
+  )
+}
+
+const EXAMPLE = { nombre: 'Sofi', mascota: 'Balu', codigo: 'OC-7K2QD', estado: '' }
+const BLANK_STATUS_MAIL = { on: false, subject: 'Novedades de tu pedido {codigo}', title: 'Tu pedido está: {estado}', text: 'Hola {nombre}, tu pedido {codigo} ahora está "{estado}".' }
+
+/** the mail and the WhatsApp text a status sends to the customer */
+function StatusMessagesEditor({ st, onChange, onPreview }: { st: StatusDef; onChange: (p: Partial<StatusDef>) => void; onPreview: () => void }) {
+  const msgs = statusMessages(st)
+  const mail = msgs.mail ?? BLANK_STATUS_MAIL
+  const setMail = (p: Partial<typeof mail>) => onChange({ mail: { ...mail, ...p } })
+  return (
+    <div className="basis-full space-y-3 rounded-2xl bg-white p-3 text-sm">
+      <label className="flex cursor-pointer items-center gap-2 font-semibold">
+        <input type="checkbox" className="size-4 accent-pink" checked={mail.on} onChange={(e) => setMail({ on: e.target.checked })} />
+        Mandarle un mail al cliente cuando el pedido pasa a este estado
+      </label>
+      {mail.on && (
+        <>
+          <Field label="Asunto" value={mail.subject} onChange={(v) => setMail({ subject: v })} />
+          <Field label="Título grande" value={mail.title} onChange={(v) => setMail({ title: v })} />
+          <Field label="Texto" area value={mail.text} onChange={(v) => setMail({ text: v })} />
+          <button type="button" onClick={onPreview} className="btn btn-ghost btn-sm">
+            👀 Ver cómo queda el mail
+          </button>
+        </>
+      )}
+      <label className="flex cursor-pointer items-center gap-2 font-semibold">
+        <input type="checkbox" className="size-4 accent-pink" checked={!!msgs.wa} onChange={(e) => onChange({ wa: e.target.checked ? (DEFAULT_STATUS_MESSAGES.listo.wa as string) : '' })} />
+        Mostrar en el pedido un botón para avisarle por WhatsApp
+      </label>
+      {!!msgs.wa && <Field label="Mensaje de WhatsApp (prearmado)" area value={msgs.wa} onChange={(v) => onChange({ wa: v })} />}
+      <p className="text-xs text-ink/55">
+        Podés usar {'{nombre}'}, {'{mascota}'}, {'{codigo}'} y {'{estado}'}: se reemplazan solos con los datos de cada pedido.
+      </p>
+    </div>
+  )
+}
+
+function MailPreview({ st, onClose }: { st: StatusDef; onClose: () => void }) {
+  const mail = statusMessages(st).mail ?? BLANK_STATUS_MAIL
+  const vars = { ...EXAMPLE, estado: st.label }
+  const html = mailHtml({
+    siteUrl: location.origin,
+    code: vars.codigo,
+    title: fillTemplate(mail.title, vars),
+    text: fillTemplate(mail.text, vars),
+    whatsapp: statusMessages(st).wa ? { label: 'Coordinar por WhatsApp', url: '#' } : undefined,
+    cta: { label: 'Ver mi pedido', url: '#' },
+  })
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+      <div className="card w-full max-w-xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className="text-xs text-ink/55">Asunto (ejemplo con un pedido de prueba)</p>
+            <p className="truncate font-bold">{fillTemplate(mail.subject, vars)}</p>
+          </div>
+          <button onClick={onClose} className="btn btn-ghost btn-sm">
+            Cerrar
+          </button>
+        </div>
+        <iframe title="Vista previa del mail" srcDoc={html} className="h-[70vh] w-full bg-cream" />
+      </div>
+    </div>
   )
 }
 

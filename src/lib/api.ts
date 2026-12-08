@@ -321,7 +321,7 @@ export const newOrderCode = () => 'OC-' + Array.from(crypto.getRandomValues(new 
 /** asks the mail function (if the shop set it up) to send the automatic emails; never blocks the UI */
 function notify(body: Record<string, unknown>) {
   if (!supabase) return
-  supabase.functions.invoke('notify', { body }).catch(() => {})
+  supabase.functions.invoke('notify', { body: { ...body, site_url: location.origin } }).catch(() => {})
 }
 
 export const orders = {

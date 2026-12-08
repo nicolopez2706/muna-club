@@ -1,3 +1,4 @@
+import type { StatusMessages } from './mailTemplate'
 export type Finish =
   | 'nacarada' // pearl-like, soft sheen
   | 'mora' // blackberry: cluster of tiny spheres
@@ -92,7 +93,7 @@ export interface CollarDesign {
 /** status keys are set by the admin (site_content.order_statuses); 'nuevo' is always the first one */
 export type OrderStatus = string
 
-export interface StatusDef {
+export interface StatusDef extends StatusMessages {
   key: string
   label: string
   /** tailwind background class or a hex colour */
