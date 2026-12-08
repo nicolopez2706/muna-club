@@ -46,10 +46,16 @@ Deno.serve(async (req) => {
     const { data: order } = await caller.from('orders').select('*').eq('id', order_id).single()
     if (!order) return reply('pedido no encontrado', 404)
     const text = String(order.summary ?? '').replace(/\*/g, '')
-    const customer = order.customer_snapshot?.email as string | undefined
+    // web orders: the customer's real (confirmed) account email, never a typed one, so nobody can use the shop's Gmail to write to strangers
+    let customer = order.customer_snapshot?.email as string | undefined
+    if (order.source !== 'manual' && order.user_id) customer = (await admin.auth.admin.getUserById(order.user_id)).data.user?.email ?? undefined
     const code = order.code ?? ''
 
     if (type === 'order_created' && cfg.on_new_order) {
+      // once per order, right after it was made (calling it again sends nothing)
+      if (order.mailed_at || Date.now() - new Date(order.created_at).getTime() > 15 * 60e3) return reply('ya avisado')
+      const { data: claimed } = await admin.from('orders').update({ mailed_at: new Date().toISOString() }).eq('id', order.id).is('mailed_at', null).select('id')
+      if (!claimed?.length) return reply('ya avisado')
       const shop = cfg.notify_to || cfg.sender
       await send(shop, `🐾 Pedido nuevo ${code}: collar para ${order.pet_snapshot?.name ?? 'una mascota'}`, text, page(`Pedido nuevo ${code}`, 'Entró un pedido desde la web:', text))
       if (customer) await send(customer, `Recibimos tu pedido ${code} 🐾`, text, page('¡Recibimos tu pedido!', `Gracias por elegir Muna Club. Tu pedido ${code} ya está con nosotras; te escribimos para confirmarlo. Este es el detalle:`, text))

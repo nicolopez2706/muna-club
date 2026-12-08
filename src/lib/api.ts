@@ -116,6 +116,8 @@ export const auth = {
       options: { data: { full_name, phone }, emailRedirectTo: `${location.origin}/cuenta` },
     })
     if (error) throw new Error(translateAuthError(error.message))
+    // Supabase answers "ok" for an email that already has an account, but with no identities
+    if (data.user && !data.session && (data.user.identities?.length ?? 0) === 0) throw new Error('Ya existe una cuenta con ese email. Probá iniciar sesión o recuperar la contraseña.')
     return { needsConfirmation: !data.session }
   },
 
@@ -135,6 +137,18 @@ export const auth = {
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(translateAuthError(error.message))
+  },
+
+  /** true when Google sign-in is turned on in Supabase (Authentication > Providers) */
+  async googleEnabled() {
+    if (!supabase) return false
+    try {
+      const url = import.meta.env.VITE_SUPABASE_URL as string
+      const r = await fetch(`${url.replace(/\/+$/, '')}/auth/v1/settings`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string } })
+      return !!(await r.json())?.external?.google
+    } catch {
+      return false
+    }
   },
 
   async signInWithGoogle() {
@@ -179,8 +193,12 @@ export const auth = {
 }
 
 async function loadProfile(id: string, email: string): Promise<Profile> {
-  const { data } = await supabase!.from('profiles').select('*').eq('id', id).maybeSingle()
-  return { id, email, ...(data ?? {}) }
+  const [{ data }, admin] = await Promise.all([
+    supabase!.from('profiles').select('*').eq('id', id).maybeSingle(),
+    supabase!.rpc('is_admin').then((r) => r.data === true, () => false),
+  ])
+  // the database decides who is admin (the list of admin emails is not public)
+  return { id, email, ...(data ?? {}), is_admin: admin }
 }
 
 function translateAuthError(msg: string) {

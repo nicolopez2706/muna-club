@@ -2,6 +2,7 @@
 -- Muna Club · base de datos
 -- Pegá todo este archivo en Supabase > SQL Editor > New query > Run.
 -- Se puede correr más de una vez sin romper nada.
+-- Después corré admin-v2.sql, permisos.sql y seguridad.sql (en ese orden).
 -- =====================================================================
 
 create extension if not exists pgcrypto;
@@ -33,11 +34,15 @@ create table if not exists public.profiles (
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(
-    (select is_admin from public.profiles where id = auth.uid()), false
-  ) or exists (
-    select 1 from public.site_content c, jsonb_array_elements_text(c.value) e
-    where c.key = 'admins' and lower(e) = lower(auth.jwt() ->> 'email')
+  select exists (
+    select 1 from auth.users u
+    where u.id = auth.uid() and u.email_confirmed_at is not null and (
+      coalesce((select p.is_admin from public.profiles p where p.id = u.id), false)
+      or exists (
+        select 1 from public.site_content c, jsonb_array_elements_text(c.value) e
+        where c.key = 'admins' and lower(e) = lower(u.email)
+      )
+    )
   );
 $$;
 
@@ -114,7 +119,7 @@ alter table public.orders enable row level security;
 
 drop policy if exists "content read" on public.site_content;
 drop policy if exists "content admin" on public.site_content;
-create policy "content read" on public.site_content for select using (true);
+create policy "content read" on public.site_content for select using (key <> 'admins' or public.is_admin());
 create policy "content admin" on public.site_content for all using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "profile read" on public.profiles;
