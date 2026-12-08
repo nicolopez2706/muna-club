@@ -63,8 +63,9 @@ function Rig({ focus, spin, offset = [0, 0], orbit, children }: { focus: Focus; 
 /**
  * Turn the collar by hand.
  * - Mouse / pen: drag with the button held.
- * - Touch: TWO fingers turn it (one finger keeps scrolling the page like normal). We follow the
- *   middle point between the fingers, so adding or lifting a finger never makes it jump.
+ * - Touch: one finger sideways turns it (up/down scrolls the page); two fingers turn it any way,
+ *   slower, for fine control. With two we follow the middle point between them, so adding or
+ *   lifting a finger never makes it jump.
  * Speed is measured in rad/s and smoothed, so letting go leaves a soft, predictable glide.
  */
 function Orbit({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
@@ -74,8 +75,8 @@ function Orbit({ enabled, children }: { enabled: boolean; children: React.ReactN
   useEffect(() => {
     if (!enabled) return
     const el = gl.domElement
-    // one finger pans the page, pinch-zoom is off over the collar so two fingers are ours
-    el.style.touchAction = 'pan-x pan-y'
+    // the browser may only scroll up/down over the collar; sideways and two-finger moves are ours
+    el.style.touchAction = 'pan-y'
     el.style.cursor = 'grab'
     const s = st.current
     const start = (x: number, y: number) => {
@@ -122,22 +123,51 @@ function Orbit({ enabled, children }: { enabled: boolean; children: React.ReactN
       if (e.pointerType !== 'touch') stop()
     }
 
-    // touch: two fingers
+    // touch: one finger sideways turns it (up/down still scrolls the page);
+    // two fingers turn it any way, a bit slower, for fine control
+    const t1 = { x: 0, y: 0, mode: '' as '' | 'turn' | 'scroll' }
     const mid = (t: TouchList) => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2] as const
     const tstart = (e: TouchEvent) => {
-      if (e.touches.length === 2) {
+      if (e.touches.length === 1) {
+        t1.x = e.touches[0].clientX
+        t1.y = e.touches[0].clientY
+        t1.mode = ''
+      } else if (e.touches.length === 2) {
         e.preventDefault()
         start(...mid(e.touches))
       } else stop()
     }
     const tmove = (e: TouchEvent) => {
-      if (e.touches.length !== 2 || !s.down) return
+      if (e.touches.length === 2) {
+        if (!s.down) start(...mid(e.touches))
+        if (e.cancelable) e.preventDefault()
+        drag(...mid(e.touches), 0.7)
+        return
+      }
+      if (e.touches.length !== 1) return
+      const t = e.touches[0]
+      if (!t1.mode) {
+        const dx = t.clientX - t1.x
+        const dy = t.clientY - t1.y
+        if (Math.hypot(dx, dy) < 8) return
+        // decide once per gesture, so a turn never turns into a scroll halfway (or the other way)
+        t1.mode = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'turn' : 'scroll'
+        if (t1.mode === 'turn') start(t1.x, t.clientY)
+      }
+      if (t1.mode !== 'turn') return
       if (e.cancelable) e.preventDefault()
-      drag(...mid(e.touches), 0.85)
+      // sideways only: keep the tilt steady so it doesn't wobble with the finger
+      drag(t.clientX, s.y, 1)
     }
     const tend = (e: TouchEvent) => {
       if (e.touches.length === 2) start(...mid(e.touches))
-      else stop()
+      else if (e.touches.length === 1) {
+        // lifted one of two fingers: carry on with the other one, from where it is
+        stop()
+        t1.x = e.touches[0].clientX
+        t1.y = e.touches[0].clientY
+        t1.mode = ''
+      } else stop()
     }
 
     el.addEventListener('pointerdown', pdown)
