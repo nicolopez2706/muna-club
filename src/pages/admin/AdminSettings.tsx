@@ -125,11 +125,15 @@ function MailSection() {
         <Field label="Avisos de pedidos nuevos a" type="email" value={m.notify_to} onChange={(v) => set({ notify_to: v.trim() })} />
       </div>
       <details className="rounded-2xl bg-ink/[.03] px-4 py-3 text-sm">
-        <summary className="cursor-pointer font-bold">Solo si no usás Gmail</summary>
-        <p className="mt-2 text-ink/60">Con Gmail no toques nada. Si usás otro correo (Outlook, el de tu dominio…), poné los datos de envío que te da ese servicio.</p>
+        <summary className="cursor-pointer font-bold">Opciones avanzadas</summary>
+        <p className="mt-2 text-ink/60">Con Gmail normal no toques nada. Si usás otro correo (Outlook, el de tu dominio…), poné los datos de envío que te da ese servicio.</p>
         <div className="mt-3 grid grid-cols-[1fr_90px] gap-2">
           <Field label="Servidor" value={m.host} onChange={(v) => set({ host: v.trim() })} />
           <Field label="Puerto" type="number" value={m.port} onChange={(v) => set({ port: Number(v) || 465 })} />
+        </div>
+        <p className="mt-3 text-ink/60">Si el remitente es un alias ("Enviar como") de otro Gmail, poné acá ese otro Gmail; la clave de aplicación es la de esa cuenta.</p>
+        <div className="mt-2">
+          <Field label="Cuenta que inicia sesión (opcional)" type="email" value={m.login ?? ''} onChange={(v) => set({ login: v.trim() })} />
         </div>
       </details>
       <label className="flex cursor-pointer items-center gap-3">

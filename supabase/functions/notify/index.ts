@@ -29,10 +29,10 @@ Deno.serve(async (req) => {
 
     const { data: isAdmin } = await caller.rpc('is_admin')
     const { data: cfgRow } = await admin.from('private_settings').select('value').eq('key', 'mail').maybeSingle()
-    const cfg = cfgRow?.value as { enabled: boolean; sender: string; password: string; host: string; port: number; notify_to: string; on_new_order: boolean; on_status: boolean } | undefined
+    const cfg = cfgRow?.value as { enabled: boolean; sender: string; login?: string; password: string; host: string; port: number; notify_to: string; on_new_order: boolean; on_status: boolean } | undefined
     if (!cfg?.sender || !cfg?.password) return reply('Falta configurar el remitente y la clave', 400)
 
-    const mailer = nodemailer.createTransport({ host: cfg.host || 'smtp.gmail.com', port: cfg.port || 465, secure: (cfg.port || 465) === 465, auth: { user: cfg.sender, pass: cfg.password } })
+    const mailer = nodemailer.createTransport({ host: cfg.host || 'smtp.gmail.com', port: cfg.port || 465, secure: (cfg.port || 465) === 465, auth: { user: cfg.login || cfg.sender, pass: cfg.password } })
     const from = `Muna Club <${cfg.sender}>`
     const send = (to: string, subject: string, text: string, html: string) => mailer.sendMail({ from, to, subject, text, html, replyTo: cfg.notify_to || cfg.sender })
 

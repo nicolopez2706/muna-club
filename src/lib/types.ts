@@ -145,6 +145,8 @@ export interface MailSettings {
   enabled: boolean
   /** Gmail (or any SMTP) account that sends the emails */
   sender: string
+  /** account that logs in to the mail server, when it is not the sender (Gmail "send mail as" alias) */
+  login?: string
   /** app password of that account */
   password: string
   host: string
