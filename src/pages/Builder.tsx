@@ -247,7 +247,7 @@ export default function Builder() {
                           Crear cuenta / Ingresar
                         </Link>
                         <button className="btn btn-ghost" onClick={() => go(1)}>
-                          Primero quiero jugar →
+                          Primero quiero diseñarlo →
                         </button>
                       </div>
                     </div>

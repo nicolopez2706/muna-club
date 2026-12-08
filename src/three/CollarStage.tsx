@@ -60,48 +60,103 @@ function Rig({ focus, spin, offset = [0, 0], orbit, children }: { focus: Focus; 
  * Plain pointer events (works on iPad / iPhone Safari): a sideways swipe turns it, and once you
  * hold it you can also tip it up and down; a vertical swipe on a phone still scrolls the page.
  */
+/**
+ * Turn the collar by hand.
+ * - Mouse / pen: drag with the button held.
+ * - Touch: TWO fingers turn it (one finger keeps scrolling the page like normal). We follow the
+ *   middle point between the fingers, so adding or lifting a finger never makes it jump.
+ * Speed is measured in rad/s and smoothed, so letting go leaves a soft, predictable glide.
+ */
 function Orbit({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
   const ref = useRef<THREE.Group>(null)
   const gl = useThree((s) => s.gl)
-  const st = useRef({ yaw: 0, pitch: 0, vy: 0, vp: 0, down: false, x: 0, y: 0 })
+  const st = useRef({ yaw: 0, pitch: 0, vy: 0, vp: 0, down: false, x: 0, y: 0, t: 0 })
   useEffect(() => {
     if (!enabled) return
     const el = gl.domElement
-    el.style.touchAction = 'pan-y'
+    // one finger pans the page, pinch-zoom is off over the collar so two fingers are ours
+    el.style.touchAction = 'pan-x pan-y'
     el.style.cursor = 'grab'
-    const down = (e: PointerEvent) => {
-      const s = st.current
+    const s = st.current
+    const start = (x: number, y: number) => {
       s.down = true
-      s.x = e.clientX
-      s.y = e.clientY
+      s.x = x
+      s.y = y
+      s.t = performance.now()
       s.vy = s.vp = 0
-      el.style.cursor = 'grabbing'
     }
-    const move = (e: PointerEvent) => {
-      const s = st.current
+    const drag = (x: number, y: number, k: number) => {
+      const now = performance.now()
+      const dt = Math.max(8, now - s.t) / 1000
+      const dx = ((x - s.x) / el.clientWidth) * 4.2 * k
+      const dy = ((y - s.y) / el.clientHeight) * 3.2 * k
+      s.x = x
+      s.y = y
+      s.t = now
+      s.yaw += dx
+      s.pitch = THREE.MathUtils.clamp(s.pitch + dy, -1.3, 1.3)
+      // smoothed speed for the glide after letting go
+      s.vy = THREE.MathUtils.lerp(s.vy, dx / dt, 0.35)
+      s.vp = THREE.MathUtils.lerp(s.vp, dy / dt, 0.35)
+    }
+    const stop = () => {
       if (!s.down) return
-      const dx = (e.clientX - s.x) / el.clientWidth
-      const dy = (e.clientY - s.y) / el.clientHeight
-      s.x = e.clientX
-      s.y = e.clientY
-      s.vy = dx * 6.5
-      s.vp = dy * 5
-      s.yaw += s.vy
-      s.pitch = THREE.MathUtils.clamp(s.pitch + s.vp, -1.45, 1.45)
-    }
-    const up = () => {
-      st.current.down = false
+      s.down = false
+      // a finger that rested before lifting means "stay here"
+      if (performance.now() - s.t > 80) s.vy = 0
+      s.vy = THREE.MathUtils.clamp(s.vy, -6, 6)
       el.style.cursor = 'grab'
     }
-    el.addEventListener('pointerdown', down)
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
+
+    // mouse and pen
+    const pdown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      start(e.clientX, e.clientY)
+      el.style.cursor = 'grabbing'
+    }
+    const pmove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || !s.down) return
+      drag(e.clientX, e.clientY, 1)
+    }
+    const pup = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') stop()
+    }
+
+    // touch: two fingers
+    const mid = (t: TouchList) => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2] as const
+    const tstart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault()
+        start(...mid(e.touches))
+      } else stop()
+    }
+    const tmove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || !s.down) return
+      if (e.cancelable) e.preventDefault()
+      drag(...mid(e.touches), 0.85)
+    }
+    const tend = (e: TouchEvent) => {
+      if (e.touches.length === 2) start(...mid(e.touches))
+      else stop()
+    }
+
+    el.addEventListener('pointerdown', pdown)
+    window.addEventListener('pointermove', pmove)
+    window.addEventListener('pointerup', pup)
+    window.addEventListener('pointercancel', pup)
+    el.addEventListener('touchstart', tstart, { passive: false })
+    el.addEventListener('touchmove', tmove, { passive: false })
+    el.addEventListener('touchend', tend)
+    el.addEventListener('touchcancel', tend)
     return () => {
-      el.removeEventListener('pointerdown', down)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
+      el.removeEventListener('pointerdown', pdown)
+      window.removeEventListener('pointermove', pmove)
+      window.removeEventListener('pointerup', pup)
+      window.removeEventListener('pointercancel', pup)
+      el.removeEventListener('touchstart', tstart)
+      el.removeEventListener('touchmove', tmove)
+      el.removeEventListener('touchend', tend)
+      el.removeEventListener('touchcancel', tend)
     }
   }, [enabled, gl])
   useFrame((_, dt) => {
@@ -109,14 +164,14 @@ function Orbit({ enabled, children }: { enabled: boolean; children: React.ReactN
     const s = st.current
     if (!g) return
     if (!s.down) {
-      // a little momentum after letting go, then it eases back to its pose
-      s.yaw += s.vy
-      s.vy *= Math.pow(0.04, dt)
+      // a soft glide after letting go, then it eases back to its pose
+      s.yaw += s.vy * dt
+      s.vy *= Math.pow(0.05, dt)
       s.vp = 0
-      s.pitch *= Math.pow(0.3, dt)
+      s.pitch *= Math.pow(0.35, dt)
     }
-    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, s.yaw, 1 - Math.pow(0.0005, dt))
-    g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, s.pitch, 1 - Math.pow(0.0005, dt))
+    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, s.yaw, 1 - Math.pow(0.002, dt))
+    g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, s.pitch, 1 - Math.pow(0.002, dt))
   })
   return <group ref={ref}>{children}</group>
 }
