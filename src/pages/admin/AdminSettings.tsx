@@ -126,6 +126,10 @@ function StatusMessagesEditor({ st, onChange, onPreview }: { st: StatusDef; onCh
           <Field label="Asunto" value={mail.subject} onChange={(v) => setMail({ subject: v })} />
           <Field label="Título grande" value={mail.title} onChange={(v) => setMail({ title: v })} />
           <Field label="Texto" area value={mail.text} onChange={(v) => setMail({ text: v })} />
+          <label className="flex cursor-pointer items-center gap-2">
+            <input type="checkbox" className="size-4 accent-pink" checked={!!msgs.review} onChange={(e) => onChange({ review: e.target.checked })} />
+            Botón para que deje su opinión (en vez de "Ver mi pedido")
+          </label>
           <button type="button" onClick={onPreview} className="btn btn-ghost btn-sm">
             👀 Ver cómo queda el mail
           </button>
@@ -152,7 +156,7 @@ function MailPreview({ st, onClose }: { st: StatusDef; onClose: () => void }) {
     title: fillTemplate(mail.title, vars),
     text: fillTemplate(mail.text, vars),
     whatsapp: statusMessages(st).wa ? { label: 'Coordinar por WhatsApp', url: '#' } : undefined,
-    cta: { label: 'Ver mi pedido', url: '#' },
+    cta: { label: statusMessages(st).review ? '⭐ Dejar mi opinión' : 'Ver mi pedido', url: '#' },
   })
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>

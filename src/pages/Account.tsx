@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Modal from '../components/Modal'
 import PetAvatar from '../components/PetAvatar'
 import PetForm from '../components/PetForm'
@@ -46,6 +46,19 @@ export default function Account() {
   useEffect(() => {
     load().catch((e) => toast(e.message, 'error'))
   }, [load])
+
+  // link from the "delivered" email: open the review form for that order
+  const [params, setParams] = useSearchParams()
+  const askFor = params.get('opinar')
+  useEffect(() => {
+    if (!askFor || !orders.length) return
+    const o = orders.find((x) => x.id === askFor || x.code === askFor)
+    setParams({}, { replace: true })
+    if (!o) return
+    if (myReviews.some((r) => r.order_id === o.id)) toast('¡Ya nos dejaste tu opinión de este pedido, gracias!')
+    else if (statusDef(statuses, o.status).cancel) toast('Ese pedido está cancelado')
+    else setReviewing(o)
+  }, [askFor, orders, myReviews, statuses, setParams])
 
   async function removePet(p: Pet) {
     if (!confirm(`¿Borrar a ${p.name}?`)) return

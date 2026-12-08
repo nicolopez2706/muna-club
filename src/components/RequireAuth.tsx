@@ -8,7 +8,7 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
   const isAdmin = useApp((s) => s.isAdmin())
   const loc = useLocation()
   if (!authReady || (admin && !loaded)) return <Loader />
-  if (!user) return <Navigate to={`/ingresar?next=${encodeURIComponent(loc.pathname)}`} replace />
+  if (!user) return <Navigate to={`/ingresar?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   if (admin && !isAdmin)
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">

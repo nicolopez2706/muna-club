@@ -151,9 +151,9 @@ export const auth = {
     }
   },
 
-  async signInWithGoogle() {
+  async signInWithGoogle(next = '/cuenta') {
     if (!supabase) throw new Error('Google se activa cuando conectemos Supabase.')
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/cuenta` } })
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}${next.startsWith('/') && !next.startsWith('//') ? next : '/cuenta'}` } })
     if (error) throw new Error(error.message)
   },
 

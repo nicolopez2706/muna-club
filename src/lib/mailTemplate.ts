@@ -47,6 +47,8 @@ ${p.whatsapp || p.cta ? `<div style="margin:6px 0 10px">${p.whatsapp ? button(p.
 export interface StatusMessages {
   mail?: { on: boolean; subject: string; title: string; text: string }
   wa?: string
+  /** the mail's main button asks for a review instead of "see my order" */
+  review?: boolean
 }
 
 /** Messages for the built-in statuses; the panel can change them per status. */
@@ -77,11 +79,12 @@ export const DEFAULT_STATUS_MESSAGES: Record<string, StatusMessages> = {
     wa: '¡Hola {nombre}! 🐾 Te escribimos de Muna Club: el collar de {mascota} (pedido {codigo}) ya está listo 🎉 ¿Cómo preferís recibirlo? Coordinemos la entrega.',
   },
   entregado: {
+    review: true,
     mail: {
       on: true,
       subject: '¡Gracias por sumarte al club! 💛',
       title: '¡Que lo disfruten mucho!',
-      text: 'Hola {nombre}, esperamos que a {mascota} le quede hermoso su collar nuevo.\n\nSi te gustó, nos ayudás un montón dejando tu opinión desde "Mi cuenta" en la web. ¡Y mandanos una foto, nos encanta verlos!',
+      text: 'Hola {nombre}, esperamos que a {mascota} le quede hermoso su collar nuevo.\n\nSi te gustó, nos ayudás un montón contándonos qué te pareció: es un minuto, tocando el botón de abajo. ¡Y mandanos una foto, nos encanta verlos!',
     },
   },
   cancelado: {
@@ -97,6 +100,6 @@ export const DEFAULT_STATUS_MESSAGES: Record<string, StatusMessages> = {
 /** the messages a status uses: its own if set in the panel, else the built-in ones for its key */
 export function statusMessages(st: { key: string } & StatusMessages): StatusMessages {
   const d = DEFAULT_STATUS_MESSAGES[st.key] ?? {}
-  return { mail: st.mail ?? d.mail, wa: st.wa ?? d.wa }
+  return { mail: st.mail ?? d.mail, wa: st.wa ?? d.wa, review: st.review ?? d.review }
 }
 // MAIL TEMPLATE END
