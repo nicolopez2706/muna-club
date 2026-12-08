@@ -27,8 +27,8 @@ export function priceOf(style: CollarDesign['style'], dije: boolean, pricing: Si
   return dije ? pricing.regulable_con : pricing.regulable_sin
 }
 
-/** "Regulable con dije" is coming soon: it can't be ordered yet. */
-export const dijeAvailable = (style: CollarDesign['style'], pricing: SiteContent['pricing']) => style === 'trenzado' || !pricing.regulable_con_pronto
+/** every collar can have a dije (the old "coming soon" switch was removed) */
+export const dijeAvailable = (_style: CollarDesign['style'], _pricing: SiteContent['pricing']) => true
 
 export function estimate(design: CollarDesign, _byId: Record<string, CatalogItem>, pricing: SiteContent['pricing']) {
   return priceOf(design.style, design.dije && dijeAvailable(design.style, pricing), pricing) || 0

@@ -58,9 +58,6 @@ begin
   if new.design ->> 'style' = 'trenzado' then
     new.total := case when dije then coalesce((p ->> 'trenzado_con')::numeric, 18000) else coalesce((p ->> 'trenzado_sin')::numeric, 14000) end;
   else
-    if dije and coalesce((p ->> 'regulable_con_pronto')::boolean, false) then
-      raise exception 'El regulable con dije todavía no está disponible';
-    end if;
     new.total := case when dije then coalesce((p ->> 'regulable_con')::numeric, 12000) else coalesce((p ->> 'regulable_sin')::numeric, 9500) end;
   end if;
   return new;

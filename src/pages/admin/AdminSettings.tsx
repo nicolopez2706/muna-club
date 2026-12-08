@@ -14,7 +14,7 @@ export function PricingSection() {
   const { site } = useWorking()
   const [pricing, setPricing] = useState<SiteContent['pricing']>(site.pricing)
   return (
-    <Section title="Precios de los collares" hint="Precio final de cada collar. Las piezas (hasta 10) van incluidas." onSave={() => saveContentDraft('pricing', pricing)}>
+    <Section title="Precios de los collares" hint="Precio final de cada collar. Las piezas (hasta 10) van incluidas." onSave={() => saveContentDraft('pricing', { ...pricing, regulable_con_pronto: false })}>
       <label className="flex cursor-pointer items-center gap-3 font-semibold">
         <input type="checkbox" className="size-5 accent-pink" checked={pricing.show_prices} onChange={(e) => setPricing({ ...pricing, show_prices: e.target.checked })} />
         Mostrar precios a los clientes
@@ -25,10 +25,6 @@ export function PricingSection() {
         <Field label="Regulable con dije" type="number" value={pricing.regulable_con} onChange={(v) => setPricing({ ...pricing, regulable_con: Number(v) })} />
         <Field label="Regulable sin dije" type="number" value={pricing.regulable_sin} onChange={(v) => setPricing({ ...pricing, regulable_sin: Number(v) })} />
       </div>
-      <label className="flex cursor-pointer items-center gap-3 font-semibold">
-        <input type="checkbox" className="size-5 accent-pink" checked={pricing.regulable_con_pronto} onChange={(e) => setPricing({ ...pricing, regulable_con_pronto: e.target.checked })} />
-        "Regulable con dije" se muestra como Próximamente
-      </label>
     </Section>
   )
 }
