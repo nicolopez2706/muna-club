@@ -8,7 +8,7 @@ export default function PetAvatar({ pet, className = '' }: { pet: Partial<Pet>; 
   return (
     <div className={`grid place-items-center bg-white ${className}`}>
       <MarkM color={pet.favorite_color ?? 'var(--color-orange)'} className="size-[72%] transition-transform duration-500 hover:rotate-12">
-        {initial && <span className="relative mt-[12%] ml-[6%] font-display text-[1.6em] leading-none font-bold text-white drop-shadow-[0_2px_0_rgba(43,24,56,.35)]">{initial}</span>}
+        {initial && <span className="relative mt-[12%] ml-[6%] font-extrabold text-[1.6em] leading-none font-bold text-white drop-shadow-[0_2px_0_rgba(43,24,56,.35)]">{initial}</span>}
       </MarkM>
     </div>
   )

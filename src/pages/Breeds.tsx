@@ -19,10 +19,10 @@ export default function Breeds() {
         </Suspense>
       </div>
       <div className="p-5 lg:p-8">
-        <h1 className="font-display text-3xl">Razas</h1>
+        <h1 className="font-extrabold text-3xl">Razas</h1>
         <div className="mt-4 flex flex-wrap gap-2">
           {BREEDS.map((b) => (
-            <button key={b.slug} data-slug={b.slug} onClick={() => setQ({ r: b.slug })} className={`rounded-full border-2 border-ink px-3 py-1 text-sm font-bold ${b.slug === slug ? 'bg-yellow' : 'bg-white'}`}>
+            <button key={b.slug} data-slug={b.slug} onClick={() => setQ({ r: b.slug })} className={`rounded-full border-2 border-ink/10 px-3 py-1 text-sm font-bold ${b.slug === slug ? 'bg-yellow' : 'bg-white'}`}>
               {b.name}
             </button>
           ))}

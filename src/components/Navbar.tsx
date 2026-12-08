@@ -36,7 +36,7 @@ export default function Navbar() {
           Modo demo: los datos se guardan solo en este navegador hasta conectar Supabase.
         </div>
       )}
-      <header className={`sticky top-0 z-50 transition-all ${scrolled ? 'bg-cream/85 shadow-[0_2px_0_0_var(--color-ink)] backdrop-blur-md' : 'bg-transparent'}`}>
+      <header className={`sticky top-0 z-50 transition-all ${scrolled ? 'bg-cream/85 shadow-[0_6px_20px_-12px_rgba(43,24,56,.25)] backdrop-blur-md' : 'bg-transparent'}`}>
         <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
           <Logo />
           <div className="hidden items-center gap-6 font-semibold lg:flex">
@@ -59,7 +59,7 @@ export default function Navbar() {
               Diseñar collar
             </Link>
           </div>
-          <button className="grid size-11 place-items-center rounded-full border-2 border-ink bg-white md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menú" aria-expanded={open}>
+          <button className="grid size-11 place-items-center rounded-full border-2 border-ink/10 bg-white md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menú" aria-expanded={open}>
             <div className="flex w-5 flex-col gap-1">
               <span className={`h-0.5 rounded bg-ink transition ${open ? 'translate-y-1.5 rotate-45' : ''}`} />
               <span className={`h-0.5 rounded bg-ink transition ${open ? 'opacity-0' : ''}`} />
@@ -69,8 +69,8 @@ export default function Navbar() {
         </nav>
         <AnimatePresence>
           {open && (
-            <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden border-b-2 border-ink bg-pink md:hidden">
-              <div className="flex flex-col gap-1 px-6 py-6 font-display text-2xl">
+            <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden border-b-2 border-ink/10 bg-pink md:hidden">
+              <div className="flex flex-col gap-1 px-6 py-6 font-extrabold text-2xl">
                 {links.map((l, i) => (
                   <motion.div key={l.to} onClick={() => setOpen(false)} initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.05 }} className="py-1.5">
                     <Link to={l.to}>{l.label}</Link>

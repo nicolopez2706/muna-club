@@ -21,7 +21,7 @@ export default function OrderDone() {
   }, [id])
 
   if (order === undefined) return <Loader />
-  if (!order) return <div className="py-32 text-center font-display text-3xl">No encontramos ese pedido</div>
+  if (!order) return <div className="py-32 text-center font-extrabold text-3xl">No encontramos ese pedido</div>
 
   const wa = whatsappLink(site.contact.whatsapp, order.summary)
   const mail = mailtoLink(site.contact.email, `Pedido Muna Club · ${order.pet_snapshot?.name ?? ''}`, order.summary)
@@ -36,7 +36,7 @@ export default function OrderDone() {
         </Suspense>
       </div>
       <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>
-        <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ring-2 ring-ink ${STATUS[order.status].cls}`}>{STATUS[order.status].label}</span>
+        <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ring-2 ring-white ${STATUS[order.status].cls}`}>{STATUS[order.status].label}</span>
         <h1 className="h-display mt-4 text-5xl font-bold md:text-6xl">{fresh ? '¡Pedido creado! 🎉' : `Collar para ${order.pet_snapshot?.name ?? 'tu mascota'}`}</h1>
         {fresh && <p className="mt-4 text-lg text-ink/70">Último paso: mandanos el detalle por WhatsApp para confirmarlo con vos. Ya está todo escrito, solo tocás enviar.</p>}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">

@@ -75,7 +75,7 @@ export default function Account() {
         <div>
           <p className="font-semibold text-ink/60">Mi cuenta</p>
           <h1 className="h-display text-5xl font-bold md:text-6xl">
-            Hola, <span className="text-pink [-webkit-text-stroke:1.5px_var(--color-ink)]">{(user.full_name || user.email).split(' ')[0]}</span> 👋
+            Hola, <span className="text-pink">{(user.full_name || user.email).split(' ')[0]}</span> 👋
           </h1>
         </div>
         <button onClick={() => auth.signOut()} className="btn btn-ghost btn-sm">
@@ -94,14 +94,14 @@ export default function Account() {
           {pets.map((p, i) => (
             <motion.div key={p.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className="card flex flex-col p-5" style={{ background: `color-mix(in srgb, ${p.favorite_color ?? '#FFAAC3'} 22%, white)` }}>
               <div className="flex items-center gap-4">
-                <PetAvatar pet={p} className="size-24 shrink-0 overflow-hidden rounded-full border-2 border-ink" />
+                <PetAvatar pet={p} className="size-24 shrink-0 overflow-hidden rounded-full border-2 border-ink/10" />
                 <div className="min-w-0">
-                  <h3 className="truncate font-display text-3xl">{p.name}</h3>
+                  <h3 className="truncate font-extrabold text-3xl">{p.name}</h3>
                   <p className="text-sm text-ink/65">{[p.breed, p.size, age(p.birthday)].filter(Boolean).join(' · ')}</p>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {p.neck_cm && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold ring-2 ring-ink">📏 {p.neck_cm} cm</span>}
+                {p.neck_cm && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold ring-2 ring-white">📏 {p.neck_cm} cm</span>}
                 {p.weight_kg && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold ring-2 ring-ink/20">{p.weight_kg} kg</span>}
                 {p.personality?.map((t) => (
                   <span key={t} className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold ring-2 ring-ink/10">
@@ -122,10 +122,10 @@ export default function Account() {
               </div>
             </motion.div>
           ))}
-          <button onClick={() => setEditing({})} className="grid min-h-56 place-items-center rounded-3xl border-2 border-dashed border-ink/30 p-6 text-center transition hover:border-ink hover:bg-white">
+          <button onClick={() => setEditing({})} className="grid min-h-56 place-items-center rounded-3xl border-2 border-dashed border-ink/30 p-6 text-center transition hover:border-ink/10 hover:bg-white">
             <span>
-              <span className="mx-auto grid size-16 place-items-center rounded-full bg-pink text-4xl ring-2 ring-ink">+</span>
-              <span className="mt-3 block font-display text-xl">{pets.length ? 'Sumar otra mascota' : 'Sumá a tu primera mascota'}</span>
+              <span className="mx-auto grid size-16 place-items-center rounded-full bg-pink text-4xl ring-2 ring-white">+</span>
+              <span className="mt-3 block font-extrabold text-xl">{pets.length ? 'Sumar otra mascota' : 'Sumá a tu primera mascota'}</span>
             </span>
           </button>
         </div>
@@ -146,12 +146,12 @@ export default function Account() {
               {orders.map((o) => (
                 <Link key={o.id} to={`/pedido/${o.id}`} className="card flex items-center justify-between gap-4 p-5 transition hover:-translate-y-1">
                   <div>
-                    <p className="font-display text-xl">Collar para {o.pet_snapshot?.name ?? 'tu mascota'}</p>
+                    <p className="font-extrabold text-xl">Collar para {o.pet_snapshot?.name ?? 'tu mascota'}</p>
                     <p className="text-sm text-ink/60">
                       {new Date(o.created_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })} · {o.design.style === 'trenzado' ? 'Trenzado' : 'Cuentas'} · {o.design.neck_cm} cm
                     </p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ring-2 ring-ink ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ring-2 ring-white ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
                 </Link>
               ))}
             </div>

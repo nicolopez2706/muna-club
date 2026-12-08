@@ -158,7 +158,7 @@ function Editor({ initial, onDone }: { initial: Partial<CatalogItem>; onDone: ()
         </label>
       </div>
       <div className="flex flex-col gap-4">
-        <div className="relative h-72 rounded-3xl border-2 border-ink bg-gradient-to-br from-pink/60 to-yellow/60 md:h-full md:min-h-80">
+        <div className="relative h-72 rounded-3xl border-2 border-ink/10 bg-gradient-to-br from-pink/60 to-yellow/60 md:h-full md:min-h-80">
           <Suspense fallback={null}>
             <CollarStage className="size-full" design={preview.design} byId={preview.byId} focus={it.category === 'pasante' ? 'front' : 'side'} />
           </Suspense>

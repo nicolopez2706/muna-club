@@ -9,15 +9,15 @@ export default function Marquee({ items, className = '' }: { items: string[]; cl
   const copy = (hidden: boolean) => (
     <div aria-hidden={hidden || undefined} className="flex shrink-0 animate-marquee items-center whitespace-nowrap [backface-visibility:hidden] [will-change:transform]">
       {row.map((t, i) => (
-        <span key={i} className="flex shrink-0 items-center gap-6 pr-6 font-display text-2xl leading-normal font-semibold md:gap-8 md:pr-8 md:text-4xl">
+        <span key={i} className="flex shrink-0 items-center gap-6 pr-6 font-extrabold text-2xl leading-normal font-semibold md:gap-8 md:pr-8 md:text-4xl">
           {t}
-          <span className={`inline-block size-5 shrink-0 rounded-full ring-2 ring-ink md:size-7 ${dots[i % dots.length]}`} />
+          <span className={`inline-block size-5 shrink-0 rounded-full ring-2 ring-white md:size-7 ${dots[i % dots.length]}`} />
         </span>
       ))}
     </div>
   )
   return (
-    <div className={`relative flex overflow-hidden border-y-2 border-ink py-4 ${className}`}>
+    <div className={`relative flex overflow-hidden border-y-2 border-ink/10 py-4 ${className}`}>
       {copy(false)}
       {copy(true)}
     </div>

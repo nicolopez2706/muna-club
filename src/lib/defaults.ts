@@ -33,7 +33,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   },
   faq: [
     { q: '¿Cómo mido el cuello de mi mascota?', a: 'Usá un centímetro de costura alrededor del cuello, dejando pasar dos dedos. Ese número es el que cargás en el perfil de tu mascota.' },
-    { q: '¿Cuánto tarda mi pedido?', a: 'Cada collar se hace a mano. Una vez confirmado, suele estar listo entre 5 y 10 días hábiles.' },
+    { q: '¿Cuánto tarda mi pedido?', a: 'Cada collar se hace a mano. Una vez confirmado, está listo en 10 días hábiles.' },
     { q: '¿Hacen envíos?', a: 'Sí, coordinamos el envío o el retiro por WhatsApp cuando confirmamos tu pedido.' },
     { q: '¿Puedo cambiar algo después de enviar el pedido?', a: 'Sí, hasta que empecemos a hacerlo. Escribinos y lo ajustamos juntos.' },
   ],

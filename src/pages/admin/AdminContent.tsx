@@ -10,7 +10,7 @@ export function Section({ title, hint, children, onSave }: { title: string; hint
     <section className="card p-5 md:p-7">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl">{title}</h2>
+          <h2 className="font-extrabold text-2xl">{title}</h2>
           {hint && <p className="text-sm text-ink/60">{hint}</p>}
         </div>
         <button
@@ -62,7 +62,7 @@ function ListEditor<T extends Record<string, string>>({ items, onChange, fields,
       {items.map((it, i) => (
         <div key={i} className="rounded-2xl border-2 border-ink/10 bg-cream p-4">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-display text-ink/50">#{i + 1}</span>
+            <span className="font-extrabold text-ink/50">#{i + 1}</span>
             <div className="flex gap-1">
               <button disabled={i === 0} onClick={() => move(i, -1)} className="rounded-full px-2 disabled:opacity-30" aria-label="Subir">
                 ↑

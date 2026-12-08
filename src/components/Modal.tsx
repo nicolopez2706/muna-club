@@ -25,11 +25,11 @@ export default function Modal({ open, onClose, title, children }: { open: boolea
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-[2rem] border-2 border-ink bg-white p-6 sm:rounded-[2rem] md:p-8"
+            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-[2rem] border-2 border-ink/10 bg-white p-6 sm:rounded-[2rem] md:p-8"
           >
             <div className="mb-6 flex items-center justify-between gap-4">
               <h2 className="h-display text-3xl">{title}</h2>
-              <button onClick={onClose} className="grid size-10 place-items-center rounded-full border-2 border-ink text-xl" aria-label="Cerrar">
+              <button onClick={onClose} className="grid size-10 place-items-center rounded-full border-2 border-ink/10 text-xl" aria-label="Cerrar">
                 ×
               </button>
             </div>

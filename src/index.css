@@ -46,27 +46,26 @@ body {
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-display text-base font-semibold transition-all duration-200 select-none disabled:cursor-not-allowed disabled:opacity-50;
-    box-shadow: 0 4px 0 0 var(--color-ink);
-    border: 2px solid var(--color-ink);
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-sans text-base font-extrabold tracking-tight transition-all duration-200 select-none disabled:cursor-not-allowed disabled:opacity-50;
+    box-shadow: 0 6px 18px -8px rgba(43, 24, 56, 0.35);
   }
   .btn:not(:disabled):hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 0 var(--color-ink);
+    box-shadow: 0 10px 24px -10px rgba(43, 24, 56, 0.4);
   }
   .btn:not(:disabled):active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 0 var(--color-ink);
+    transform: translateY(1px);
+    box-shadow: 0 3px 10px -6px rgba(43, 24, 56, 0.35);
   }
-  .btn-primary { @apply bg-pink text-ink; }
+  .btn-primary { @apply bg-pink text-white; }
   .btn-blue { @apply bg-blue text-white; }
   .btn-yellow { @apply bg-yellow text-ink; }
-  .btn-ghost { @apply bg-white text-ink; }
+  .btn-ghost { @apply bg-white text-ink ring-1 ring-ink/10; }
   .btn-sm { @apply px-4 py-2 text-sm; }
 
   .card {
-    @apply rounded-3xl border-2 border-ink bg-white;
-    box-shadow: 6px 6px 0 0 var(--color-ink);
+    @apply rounded-3xl bg-white;
+    box-shadow: 0 10px 30px -14px rgba(43, 24, 56, 0.22), 0 0 0 1px rgba(43, 24, 56, 0.05);
   }
   .input {
     @apply w-full rounded-2xl border-2 border-ink/15 bg-white px-4 py-3 text-ink outline-none transition placeholder:text-ink/35 focus:border-blue focus:ring-4 focus:ring-blue/15;
@@ -78,10 +77,15 @@ body {
     @apply inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-ink/15 bg-white px-3 py-1.5 text-sm font-semibold transition hover:border-ink/40;
   }
   .chip[data-on='true'] {
-    @apply border-ink bg-yellow;
+    @apply border-yellow bg-yellow;
   }
+  /* headings in Manrope; only the highlighted keyword (a coloured span, or .kw) goes in DynaPuff */
   .h-display {
-    @apply font-display leading-[0.95] tracking-tight;
+    @apply font-sans leading-[0.98] font-extrabold tracking-[-0.035em];
+  }
+  .h-display span[class*='text-'],
+  .kw {
+    @apply font-display tracking-tight;
   }
 }
 

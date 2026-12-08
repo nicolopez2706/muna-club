@@ -81,7 +81,7 @@ function Hero() {
       </div>
       <div className="pointer-events-none relative mx-auto grid max-w-7xl items-center gap-4 px-4 pt-6 pb-10 md:min-h-[680px] md:grid-cols-[1.05fr_1fr] md:px-8 md:pt-10 md:pb-20">
         <motion.div style={{ y }} className="order-2 md:order-1 [&_a]:pointer-events-auto">
-          <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-4 py-1.5 text-sm font-bold">
+          <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 rounded-full border-2 border-ink/10 bg-white px-4 py-1.5 text-sm font-bold">
             <span className="size-2.5 animate-pulse rounded-full bg-orange" /> {h.kicker}
           </motion.span>
           <h1 className="h-display mt-5 text-[3.4rem] font-bold sm:text-7xl lg:text-[6.5rem]">
@@ -91,7 +91,7 @@ function Hero() {
               </motion.span>
             ))}
             <br />
-            <motion.span style={{ rotate }} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.45, type: 'spring', stiffness: 180, damping: 12 }} className="relative inline-block text-pink [-webkit-text-stroke:2px_var(--color-ink)] [paint-order:stroke_fill]">
+            <motion.span style={{ rotate }} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.45, type: 'spring', stiffness: 180, damping: 12 }} className="relative inline-block text-pink">
               {h.highlight}
               <svg className="absolute -bottom-3 left-0 w-full" viewBox="0 0 300 20" fill="none" preserveAspectRatio="none" aria-hidden>
                 <motion.path d="M4 14 C 60 2, 120 22, 180 10 S 280 6, 296 12" stroke="var(--color-orange)" strokeWidth="6" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.9, duration: 0.9 }} />
@@ -157,7 +157,7 @@ function Personality() {
             className={`card shrink-0 snap-center overflow-hidden bg-white p-2.5 lg:cursor-grab lg:active:cursor-grabbing lg:absolute ${p.main ? 'w-72 lg:top-6 lg:left-[38%] lg:z-10 lg:w-[22rem]' : 'w-60 lg:w-64'} ${['lg:top-10 lg:left-[3%]', '', 'lg:top-24 lg:left-[20%]', 'lg:top-2 lg:right-[18%]', 'lg:top-28 lg:right-[2%]'][i]}`}
           >
             <img src={B + p.src} alt={p.alt} draggable={false} loading="lazy" className="aspect-[4/5] w-full rounded-2xl object-cover select-none" />
-            {p.main && <figcaption className="px-2 pt-2.5 pb-1 font-display text-lg">Collar trenzado + chapita con nombre</figcaption>}
+            {p.main && <figcaption className="px-2 pt-2.5 pb-1 font-extrabold text-lg">Collar trenzado + chapita con nombre</figcaption>}
           </motion.figure>
         ))}
       </div>
@@ -168,6 +168,7 @@ function Personality() {
 function Steps() {
   const steps = useApp((s) => s.site.steps)
   const colors = ['bg-pink', 'bg-yellow', 'bg-teal', 'bg-blush', 'bg-lime']
+  const light = (i: number) => ['bg-yellow', 'bg-lime'].includes(colors[i % colors.length])
   return (
     <section id="como" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-24 md:px-8">
       <motion.h2 initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="h-display text-5xl font-bold md:text-7xl">
@@ -184,9 +185,11 @@ function Steps() {
             transition={{ delay: i * 0.12, type: 'spring', stiffness: 120 }}
             className={`card relative overflow-hidden p-8 ${colors[i % colors.length]}`}
           >
-            <span className="font-display text-8xl leading-none font-bold text-white [-webkit-text-stroke:2px_var(--color-ink)]">{i + 1}</span>
-            <h3 className="mt-4 font-display text-3xl font-semibold">{s.title}</h3>
-            <p className="mt-3 text-lg text-ink/80">{s.text}</p>
+            <span className="font-extrabold text-8xl leading-none font-bold text-white">{i + 1}</span>
+            <h3 className={`mt-4 text-3xl font-extrabold tracking-tight ${light(i) ? '' : 'text-white'}`}>
+              <FirstKw text={s.title} />
+            </h3>
+            <p className={`mt-3 text-lg ${light(i) ? 'text-ink/80' : 'text-white/90'}`}>{s.text}</p>
           </motion.div>
         ))}
       </div>
@@ -216,7 +219,7 @@ function Pieces() {
   }, [style, shown])
 
   return (
-    <section id="piezas" className="relative scroll-mt-24 overflow-clip border-y-2 border-ink bg-ink py-24 text-white">
+    <section id="piezas" className="relative scroll-mt-24 overflow-clip border-y-2 border-ink/10 bg-ink py-24 text-white">
       <div className="mx-auto max-w-7xl px-4 md:hidden">
         <h2 className="h-display text-5xl font-bold">
           Cada pieza, <span className="text-yellow">elegida</span> a mano
@@ -237,7 +240,7 @@ function Pieces() {
             </Suspense>
             <AnimatePresence mode="wait">
               {shown && (
-                <motion.div key={shown.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-sm font-display whitespace-nowrap text-ink md:bottom-4 md:px-4 md:py-2 md:text-base">
+                <motion.div key={shown.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-sm font-extrabold whitespace-nowrap text-ink md:bottom-4 md:px-4 md:py-2 md:text-base">
                   {shown.name}
                 </motion.div>
               )}
@@ -247,7 +250,7 @@ function Pieces() {
         <div>
           <div className="mb-6 inline-flex rounded-full border-2 border-white/30 p-1" role="radiogroup" aria-label="Tipo de collar">
             {(['trenzado', 'cuentas'] as const).map((k) => (
-              <button key={k} role="radio" aria-checked={style === k} onClick={() => setStyle(k)} className={`rounded-full px-5 py-2 font-display text-lg transition ${style === k ? 'bg-pink text-ink' : 'text-white/70 hover:text-white'}`}>
+              <button key={k} role="radio" aria-checked={style === k} onClick={() => setStyle(k)} className={`rounded-full px-5 py-2 font-extrabold text-lg transition ${style === k ? 'bg-pink text-ink' : 'text-white/70 hover:text-white'}`}>
                 {k === 'trenzado' ? 'Trenzado' : 'Regulable'}
               </button>
             ))}
@@ -260,7 +263,7 @@ function Pieces() {
                   setTab(t.key)
                   setPick(null)
                 }}
-                className={`rounded-full border-2 px-5 py-2 font-display text-lg transition ${tab === t.key ? 'border-yellow bg-yellow text-ink' : 'border-white/30 hover:border-white'}`}
+                className={`rounded-full border-2 px-5 py-2 font-extrabold text-lg transition ${tab === t.key ? 'border-yellow bg-yellow text-ink' : 'border-white/30 hover:border-white'}`}
               >
                 {t.label}
               </button>
@@ -305,6 +308,20 @@ function Pieces() {
   )
 }
 
+/** the keyword of a title in DynaPuff ("Creá tu cuenta", "Lo hacemos a mano") */
+function FirstKw({ text }: { text: string }) {
+  // the first real word (skip "Lo", "El", "Tu"…)
+  const words = text.split(' ')
+  const k = Math.max(0, words.findIndex((w) => w.length > 2))
+  return (
+    <>
+      {words.slice(0, k).join(' ')}
+      {k > 0 && ' '}
+      <span className="kw">{words[k]}</span> {words.slice(k + 1).join(' ')}
+    </>
+  )
+}
+
 function About() {
   const a = useApp((s) => s.site.about)
   return (
@@ -313,9 +330,19 @@ function About() {
         <div className="absolute -top-10 -right-10 size-56 rounded-full border-[18px] border-dashed border-yellow/80" />
         <div className="absolute -bottom-16 -left-10 size-40 rounded-full bg-teal/70" />
         <div className="relative max-w-3xl">
-          <h2 className="h-display text-5xl font-bold md:text-7xl">{a.title}</h2>
-          <p className="mt-6 text-xl leading-relaxed whitespace-pre-line md:text-2xl">{a.text}</p>
-          <p className="mt-6 font-display text-3xl text-blue">— {a.signature}</p>
+          <h2 className="h-display text-5xl font-bold text-white md:text-7xl">
+            {a.title.includes('Muna Club') ? (
+              <>
+                {a.title.split('Muna Club')[0]}
+                <span className="kw">Muna Club</span>
+                {a.title.split('Muna Club').slice(1).join('Muna Club')}
+              </>
+            ) : (
+              a.title
+            )}
+          </h2>
+          <p className="mt-6 text-xl leading-relaxed whitespace-pre-line text-white md:text-2xl">{a.text}</p>
+          <p className="mt-6 text-2xl font-extrabold text-white">— {a.signature}</p>
         </div>
       </motion.div>
     </section>
@@ -327,13 +354,15 @@ function Faq() {
   const [open, setOpen] = useState<number | null>(0)
   return (
     <section id="faq" className="mx-auto max-w-4xl scroll-mt-24 px-4 py-12 md:px-8">
-      <h2 className="h-display text-center text-5xl font-bold md:text-6xl">Preguntas</h2>
+      <h2 className="h-display text-center text-5xl font-bold md:text-6xl">
+        Preguntas <span className="text-pink">frecuentes</span>
+      </h2>
       <div className="mt-10 space-y-4">
         {faq.map((f, i) => (
           <div key={i} className="card overflow-hidden">
-            <button className="flex w-full items-center justify-between gap-4 p-5 text-left font-display text-xl md:text-2xl" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
+            <button className="flex w-full items-center justify-between gap-4 p-5 text-left font-extrabold text-xl md:text-2xl" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
               {f.q}
-              <motion.span animate={{ rotate: open === i ? 45 : 0 }} className="grid size-9 shrink-0 place-items-center rounded-full bg-yellow text-2xl ring-2 ring-ink">
+              <motion.span animate={{ rotate: open === i ? 45 : 0 }} className="grid size-9 shrink-0 place-items-center rounded-full bg-yellow text-2xl ring-2 ring-white">
                 +
               </motion.span>
             </button>
@@ -355,7 +384,9 @@ function Cta() {
   return (
     <section className="px-4 pt-16 md:px-8">
       <motion.div initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true }} className="card mx-auto max-w-5xl bg-yellow p-10 text-center md:p-16">
-        <h2 className="h-display text-5xl font-bold md:text-7xl">¿Armamos el collar de tu mascota?</h2>
+        <h2 className="h-display text-5xl font-bold md:text-7xl">
+          ¿<span className="kw">Armamos</span> el collar de tu mascota?
+        </h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-ink/75">Creá tu cuenta, sumá a tu mascota y diseñalo en 3D. Tu pedido nos llega al instante.</p>
         <Link to="/disenar" onClick={() => useDesign.getState().reset()} className="btn btn-primary mt-8 text-xl">
           Empezar ahora ✨

@@ -48,7 +48,7 @@ export default function AdminOrders() {
             <div key={o.id} className="card overflow-hidden">
               <button onClick={() => setOpen(open === o.id ? null : o.id)} className="flex w-full flex-wrap items-center justify-between gap-3 p-5 text-left">
                 <div>
-                  <p className="font-display text-xl">
+                  <p className="font-extrabold text-xl">
                     {c.full_name || c.email} · {o.pet_snapshot?.name ?? 'sin mascota'}
                   </p>
                   <p className="text-sm text-ink/60">
@@ -56,7 +56,7 @@ export default function AdminOrders() {
                     {o.total > 0 && ` · ${money(o.total, site.pricing.currency)}`}
                   </p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-sm font-bold ring-2 ring-ink ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
+                <span className={`rounded-full px-3 py-1 text-sm font-bold ring-2 ring-white ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
               </button>
               {open === o.id && (
                 <div className="grid gap-6 border-t-2 border-ink/10 p-5 md:grid-cols-[1.4fr_1fr]">

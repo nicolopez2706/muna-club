@@ -25,7 +25,7 @@ export default function Admin() {
       </div>
       <nav className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2">
         {TABS.map((t) => (
-          <NavLink key={t.to} to={t.to} className={({ isActive }) => `relative shrink-0 rounded-full border-2 px-4 py-2 font-display transition ${isActive ? 'border-ink' : 'border-ink/15 hover:border-ink/40'}`}>
+          <NavLink key={t.to} to={t.to} className={({ isActive }) => `relative shrink-0 rounded-full border-2 px-4 py-2 font-extrabold transition ${isActive ? 'border-ink/10' : 'border-ink/15 hover:border-ink/40'}`}>
             {({ isActive }) => (
               <>
                 {isActive && <motion.span layoutId="admintab" className="absolute inset-0 rounded-full bg-yellow" />}

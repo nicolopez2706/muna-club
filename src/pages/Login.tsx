@@ -60,9 +60,9 @@ export default function Login() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 rounded-full border-2 border-ink p-1">
+            <div className="grid grid-cols-2 rounded-full border-2 border-ink/10 p-1">
               {(['up', 'in'] as const).map((m) => (
-                <button key={m} onClick={() => setMode(m)} className={`relative rounded-full py-2 font-display text-lg transition ${mode === m ? 'text-ink' : 'text-ink/50'}`}>
+                <button key={m} onClick={() => setMode(m)} className={`relative rounded-full py-2 font-extrabold text-lg transition ${mode === m ? 'text-ink' : 'text-ink/50'}`}>
                   {mode === m && <motion.span layoutId="authtab" className="absolute inset-0 rounded-full bg-pink" />}
                   <span className="relative">{m === 'up' ? 'Crear cuenta' : 'Ingresar'}</span>
                 </button>

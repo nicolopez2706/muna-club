@@ -55,14 +55,14 @@ export default function PetForm({ initial, onSaved, onCancel }: { initial?: Part
   return (
     <form onSubmit={submit} className="space-y-6">
       <div className="flex items-center gap-4">
-        <label className="group relative grid size-28 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-dashed border-ink/30 bg-blush/40 text-4xl transition hover:border-ink">
+        <label className="group relative grid size-28 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-dashed border-ink/30 bg-blush/40 text-4xl transition hover:border-ink/10">
           <PetAvatar pet={p} className="absolute inset-0" />
           <span className="absolute inset-x-0 bottom-0 bg-ink/70 py-0.5 text-center text-[10px] font-bold text-white opacity-0 transition group-hover:opacity-100">FOTO</span>
           <input type="file" accept="image/*" className="hidden" onChange={(e) => onPhoto(e.target.files?.[0])} />
         </label>
         <div className="flex-1">
           <label className="label" htmlFor="pet-name">Nombre</label>
-          <input id="pet-name" className="input font-display text-xl" placeholder="Ej: Muna" value={p.name ?? ''} onChange={(e) => set({ name: e.target.value })} required />
+          <input id="pet-name" className="input font-extrabold text-xl" placeholder="Ej: Muna" value={p.name ?? ''} onChange={(e) => set({ name: e.target.value })} required />
         </div>
       </div>
 
@@ -120,8 +120,8 @@ export default function PetForm({ initial, onSaved, onCancel }: { initial?: Part
         </AnimatePresence>
         <div className="mt-3 flex items-center gap-4">
           <input id="neck" type="range" min={15} max={70} step={0.5} value={p.neck_cm ?? 30} onChange={(e) => set({ neck_cm: Number(e.target.value) })} className="flex-1 accent-pink" />
-          <div className="flex items-baseline gap-1 rounded-xl border-2 border-ink bg-white px-3 py-1">
-            <input type="number" min={10} max={90} step={0.5} value={p.neck_cm ?? ''} onChange={(e) => set({ neck_cm: Number(e.target.value) })} className="w-14 bg-transparent text-right font-display text-xl outline-none" aria-label="Centímetros" />
+          <div className="flex items-baseline gap-1 rounded-xl border-2 border-ink/10 bg-white px-3 py-1">
+            <input type="number" min={10} max={90} step={0.5} value={p.neck_cm ?? ''} onChange={(e) => set({ neck_cm: Number(e.target.value) })} className="w-14 bg-transparent text-right font-extrabold text-xl outline-none" aria-label="Centímetros" />
             <span className="text-sm">cm</span>
           </div>
         </div>
@@ -136,7 +136,7 @@ export default function PetForm({ initial, onSaved, onCancel }: { initial?: Part
           <span className="label">Color favorito</span>
           <div className="flex flex-wrap gap-2">
             {Object.values(BRAND).map((c) => (
-              <button type="button" key={c} onClick={() => set({ favorite_color: c })} className={`size-9 rounded-full ring-2 transition ${p.favorite_color === c ? 'scale-110 ring-ink ring-offset-2' : 'ring-ink/20'}`} style={{ background: c }} aria-label={c} />
+              <button type="button" key={c} onClick={() => set({ favorite_color: c })} className={`size-9 rounded-full ring-2 transition ${p.favorite_color === c ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20'}`} style={{ background: c }} aria-label={c} />
             ))}
           </div>
         </div>
