@@ -1,7 +1,7 @@
 /**
  * "Sorprendeme": a combination with some thought behind it, like the shop would make it.
  * One colour family plus a neutral, a centre piece, the same pieces mirrored on both sides,
- * separators in between, and colours that stand out from the cord.
+ * separators in between, colours that stand out from the cord, and now and then a pasante in the centre.
  */
 import * as THREE from 'three'
 import type { CatalogItem } from './types'
@@ -22,6 +22,7 @@ const shuffle = <T,>(xs: T[]) => [...xs].sort(() => Math.random() - 0.5)
 export function surprisePattern(items: CatalogItem[], cordHex: string, max = 10): string[] {
   const cuentas = items.filter((i) => i.active && i.category === 'cuenta')
   const pases = items.filter((i) => i.active && i.category === 'pase')
+  const pasantes = items.filter((i) => i.active && i.category === 'pasante')
   if (!cuentas.length) return []
   const cord = hsl(cordHex)
   // colours that read well on this cord: different hue, or clearly lighter/darker
@@ -61,7 +62,20 @@ export function surprisePattern(items: CatalogItem[], cordHex: string, max = 10)
     [a, S, b],
     [b, s, b],
   ]
-  const half = pick(halves).filter(Boolean) as string[]
-  const row = [...half, c, ...[...half].reverse()]
+  let half = pick(halves).filter(Boolean) as string[]
+  let middle = [c]
+  // sometimes (not always) a pasante takes the centre: the one closest to the collar's colours
+  if (pasantes.length && Math.random() < 0.4) {
+    const near = (p: CatalogItem) => Math.min(hueDist(hsl(p.color).h, bh), hueDist(hsl(p.color).h, hsl(second.color).h))
+    const best = [...pasantes].sort((x, y) => near(x) - near(y))
+    // a bit of luck between the two that match best
+    const star = pick(best.slice(0, Math.min(2, best.length)))
+    if (Math.random() < 0.35 && pasantes.length) {
+      // two of them hugging the centre piece, with a shorter row so it stays within 10
+      middle = [star.id, c, star.id]
+      if (half.length > 3) half = half.slice(1)
+    } else middle = [star.id]
+  }
+  const row = [...half, ...middle, ...[...half].reverse()]
   return row.slice(0, max)
 }
