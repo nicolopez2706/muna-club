@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useApp } from '../store/app'
 import Logo, { MarkM } from './Logo'
 
@@ -21,7 +22,11 @@ export default function Footer() {
           <MarkM color="var(--color-yellow)" className="size-32 animate-wiggle md:size-44" />
         </div>
       </div>
-      <div className="border-t border-white/20 px-6 py-4 text-center text-sm text-white/60">© {new Date().getFullYear()} Muna Club · Hecho con amor en Córdoba</div>
+      <div className="border-t border-white/20 px-6 py-4 text-center text-sm text-white/60">© {new Date().getFullYear()} Muna Club · Hecho con amor en Córdoba ·{' '}
+        <Link to="/privacidad" className="underline hover:text-white">
+          Privacidad y condiciones
+        </Link>
+      </div>
     </footer>
   )
 }

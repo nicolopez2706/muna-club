@@ -17,6 +17,7 @@ const Builder = lazyFresh(() => import('./pages/Builder'))
 const OrderDone = lazyFresh(() => import('./pages/OrderDone'))
 const Admin = lazyFresh(() => import('./pages/admin/Admin'))
 const Breeds = lazyFresh(() => import('./pages/Breeds'))
+const Legal = lazyFresh(() => import('./pages/Legal'))
 
 function ScrollManager() {
   const { pathname, hash } = useLocation()
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="/cuenta" element={<RequireAuth><Account /></RequireAuth>} />
             <Route path="/disenar" element={<Builder />} />
             <Route path="/razas" element={<Breeds />} />
+            <Route path="/privacidad" element={<Legal />} />
             <Route path="/pedido/:id" element={<RequireAuth><OrderDone /></RequireAuth>} />
             <Route path="/admin/*" element={<RequireAuth admin><Admin /></RequireAuth>} />
             <Route path="*" element={<div className="py-32 text-center"><h1 className="h-display text-5xl">Ups, acá no hay nada</h1></div>} />
