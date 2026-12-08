@@ -31,14 +31,15 @@ export default function Admin() {
     <div className="mx-auto max-w-7xl px-4 py-8 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-bold text-pink">Panel de administración</p>
-          <h1 className="h-display text-4xl font-bold md:text-5xl">Todo Muna Club, sin tocar código</h1>
+          <h1 className="h-display text-4xl font-bold md:text-5xl">
+            Panel de administración · <span className="text-pink">Muna Club</span>
+          </h1>
         </div>
         {DEMO_MODE && <span className="rounded-full bg-orange px-3 py-1 text-sm font-bold text-white">Modo demo: los cambios quedan en este navegador</span>}
       </div>
       <nav className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2">
         {TABS.map((t) => (
-          <NavLink key={t.to} to={t.to} className={({ isActive }) => `relative shrink-0 rounded-full border-2 px-4 py-2 font-extrabold transition ${isActive ? 'border-ink/10' : 'border-ink/15 hover:border-ink/40'}`}>
+          <NavLink key={t.to} to={`/admin/${t.to}`} className={({ isActive }) => `relative shrink-0 rounded-full border-2 px-4 py-2 font-extrabold transition ${isActive ? 'border-ink/10' : 'border-ink/15 hover:border-ink/40'}`}>
             {({ isActive }) => (
               <>
                 {isActive && <motion.span layoutId="admintab" className="absolute inset-0 rounded-full bg-yellow" />}
@@ -53,16 +54,16 @@ export default function Admin() {
       <DraftBar />
       <div className="mt-6">
         <Routes>
-          <Route index element={<Navigate to="pedidos" replace />} />
+          <Route index element={<Navigate to="/admin/pedidos" replace />} />
           <Route path="pedidos" element={<AdminOrders />} />
           <Route path="ventas" element={<AdminSales />} />
           <Route path="productos" element={<AdminProducts />} />
-          <Route path="catalogo" element={<Navigate to="../productos" replace />} />
+          <Route path="catalogo" element={<Navigate to="/admin/productos" replace />} />
           <Route path="clientes" element={<AdminCustomers />} />
           <Route path="opiniones" element={<AdminReviews />} />
           <Route path="textos" element={<AdminContent />} />
           <Route path="ajustes" element={<AdminSettings />} />
-          <Route path="equipo" element={<Navigate to="../clientes" replace />} />
+          <Route path="equipo" element={<Navigate to="/admin/clientes" replace />} />
         </Routes>
       </div>
     </div>

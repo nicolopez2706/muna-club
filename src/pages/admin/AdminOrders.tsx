@@ -135,7 +135,7 @@ export default function AdminOrders() {
   const [manual, setManual] = useState<null | { initial?: Parameters<typeof ManualForm>[0]['initial'] }>(null)
   const [paste, setPaste] = useState<string | null>(null)
 
-  const load = () => api.all().then(setList).catch((e) => toast(e.message, 'error'))
+  const load = () => api.all().then(setList).catch((e) => (setList([]), toast(e.message, 'error')))
   useEffect(() => {
     load()
   }, [])

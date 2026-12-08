@@ -57,8 +57,15 @@ function mergeContent(partial: Partial<SiteContent> | null | undefined): SiteCon
 }
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
-  if (res.error) throw new Error(res.error.message)
+  if (res.error) throw new Error(friendlyDbError(res.error.message))
   return res.data as T
+}
+
+/** errors that mean a SQL file was not run yet in Supabase */
+function friendlyDbError(msg: string) {
+  if (/permission denied for table/i.test(msg)) return 'Falta correr permisos.sql en Supabase (SQL Editor).'
+  if (/does not exist|could not find the table|schema cache/i.test(msg)) return 'Falta correr admin-v2.sql en Supabase (SQL Editor).'
+  return msg
 }
 
 /* ---------------- auth ---------------- */
@@ -77,8 +84,9 @@ export const auth = {
     authListeners.add(cb)
     let unsub = () => {}
     if (supabase) {
-      const { data } = supabase.auth.onAuthStateChange(async (_e, session) => {
-        cb(session?.user ? await loadProfile(session.user.id, session.user.email ?? '') : null)
+      // never await supabase calls inside this callback: it holds the auth lock and every later request would hang
+      const { data } = supabase.auth.onAuthStateChange((_e, session) => {
+        setTimeout(async () => cb(session?.user ? await loadProfile(session.user.id, session.user.email ?? '') : null), 0)
       })
       unsub = () => data.subscription.unsubscribe()
     }

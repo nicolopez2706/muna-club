@@ -8,7 +8,7 @@ import type { Review } from '../../lib/types'
 export default function AdminReviews() {
   const [list, setList] = useState<Review[] | null>(null)
   const [tab, setTab] = useState<'pending' | 'live'>('pending')
-  const load = () => api.all().then(setList).catch((e) => toast(e.message, 'error'))
+  const load = () => api.all().then(setList).catch((e) => (setList([]), toast(e.message, 'error')))
   useEffect(() => {
     load()
   }, [])

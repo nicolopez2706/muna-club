@@ -29,7 +29,7 @@ export default function AdminCustomers() {
   useEffect(() => {
     Promise.all([customers.all(), ordersApi.all()])
       .then(([people, orders]) => setData({ people, orders: orders.filter((o) => !o.deleted_at) }))
-      .catch((e) => toast(e.message, 'error'))
+      .catch((e) => (setData({ people: [], orders: [] }), toast(e.message, 'error')))
   }, [])
 
   // registered customers plus the ones that only bought by hand / WhatsApp

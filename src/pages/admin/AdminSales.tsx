@@ -129,7 +129,7 @@ export default function AdminSales() {
     api
       .all()
       .then(setAll)
-      .catch((e) => toast(e.message, 'error'))
+      .catch((e) => (setAll([]), toast(e.message, 'error')))
   }, [])
 
   // the range in local days [start, end)
