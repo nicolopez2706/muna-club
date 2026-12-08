@@ -22,8 +22,9 @@ const Legal = lazyFresh(() => import('./pages/Legal'))
 function ScrollManager() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
-    if (hash) {
-      const el = document.querySelector(hash)
+    // only plain anchors (#opiniones); login links put tokens in the hash (#access_token=…)
+    if (/^#[\w-]+$/.test(hash)) {
+      const el = document.getElementById(hash.slice(1))
       if (el) {
         setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 60)
         return
