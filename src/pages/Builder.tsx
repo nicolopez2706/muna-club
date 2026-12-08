@@ -317,13 +317,13 @@ export default function Builder() {
                   </StepTitle>
                   <div className="card p-6">
                     <div className="text-center font-display text-7xl font-bold">
-                      {design.neck_cm}
+                      {String(design.neck_cm).replace('.', ',')}
                       <span className="text-3xl text-ink/50"> cm</span>
                     </div>
                     <input type="range" min={15} max={70} step={0.5} value={design.neck_cm} onChange={(e) => set({ neck_cm: Number(e.target.value), neck_set: true })} className="mt-6 w-full accent-pink" aria-label="Contorno de cuello" />
                     <div className="mt-4 flex items-center justify-center gap-2">
                       <label htmlFor="neck" className="text-sm font-bold">Escribila:</label>
-                      <input id="neck" type="number" inputMode="decimal" min={15} max={70} step={0.5} className="input w-28 text-center" placeholder="cm" value={design.neck_set ? design.neck_cm : ''} onChange={(e) => e.target.value && set({ neck_cm: Math.min(70, Math.max(15, Number(e.target.value))), neck_set: true })} />
+                      <NeckInput value={design.neck_set ? design.neck_cm : null} onChange={(neck_cm) => set({ neck_cm, neck_set: true })} />
                       <span className="text-sm text-ink/60">cm</span>
                     </div>
                     <div className="mt-2 flex justify-between text-xs font-bold text-ink/50">
@@ -619,5 +619,41 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
       <span className="text-ink/60">{k}</span>
       <span className="text-right font-semibold">{v}</span>
     </div>
+  )
+}
+
+/**
+ * Typed neck size. Keeps what you type as you type it (no correcting "3" into "15" mid-number),
+ * accepts "32,5" or "32.5", and only rounds/limits it when you leave the field.
+ * 16px text so iPhone Safari doesn't zoom in on focus.
+ */
+function NeckInput({ value, onChange }: { value: number | null; onChange: (cm: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const parse = (t: string) => Number(t.replace(',', '.'))
+  const fix = (n: number) => Math.min(70, Math.max(15, Math.round(n * 2) / 2))
+  return (
+    <input
+      id="neck"
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      className="input w-28 text-center text-base"
+      placeholder="cm"
+      value={draft ?? (value == null ? '' : String(value).replace('.', ','))}
+      onFocus={() => setDraft(value == null ? '' : String(value).replace('.', ','))}
+      onChange={(e) => {
+        const t = e.target.value.replace(/[^\d.,]/g, '').slice(0, 5)
+        setDraft(t)
+        const n = parse(t)
+        // live preview only once it's a size that makes sense
+        if (n >= 15 && n <= 70) onChange(Math.round(n * 2) / 2)
+      }}
+      onBlur={() => {
+        const n = parse(draft ?? '')
+        if (draft && Number.isFinite(n) && n > 0) onChange(fix(n))
+        setDraft(null)
+      }}
+      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+    />
   )
 }
