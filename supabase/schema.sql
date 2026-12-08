@@ -14,10 +14,11 @@ create table if not exists public.site_content (
 );
 
 -- Admins iniciales. Para sumar a alguien más: Panel admin > Precios y contacto > Administradores.
--- IMPORTANTE: agregá tu propio email a esta lista antes de correr el script.
 insert into public.site_content (key, value)
-values ('admins', '["guadacevedo@gmail.com"]'::jsonb)
-on conflict (key) do nothing;
+values ('admins', '["guadacevedo@gmail.com", "nicolopez27060@gmail.com"]'::jsonb)
+on conflict (key) do update
+  -- si ya existía la lista, suma a los dos sin borrar a nadie
+  set value = (select jsonb_agg(distinct e) from jsonb_array_elements(public.site_content.value || excluded.value) as t(e));
 
 -- ---------- perfiles ----------
 create table if not exists public.profiles (
