@@ -167,8 +167,8 @@ function Personality() {
 
 function Steps() {
   const steps = useApp((s) => s.site.steps)
-  const colors = ['bg-pink', 'bg-yellow', 'bg-teal', 'bg-blush', 'bg-lime']
-  const light = (i: number) => ['bg-yellow', 'bg-lime'].includes(colors[i % colors.length])
+  const colors = ['bg-pink', 'bg-blue', 'bg-teal', 'bg-orange', 'bg-blush']
+  const light = (i: number) => ['bg-yellow', 'bg-lime'].includes(colors[i % colors.length]) // none right now: white text on every step
   return (
     <section id="como" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-24 md:px-8">
       <motion.h2 initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="h-display text-5xl font-bold md:text-7xl">

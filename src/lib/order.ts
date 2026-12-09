@@ -1,3 +1,4 @@
+import { glitterText } from './glitter'
 import { colorName } from './defaults'
 import { layoutCollar } from '../three/Collar'
 import type { CatalogItem, CollarDesign, Pet, Profile, SiteContent } from './types'
@@ -54,6 +55,8 @@ export function summarize(design: CollarDesign, byId: Record<string, CatalogItem
   const pat = design.pattern.map((id) => byId[id]?.name).filter(Boolean)
   if (pat.length) lines.push(`🔁 *Mostacillas (${pat.length}):* ${pat.join(' → ')}`)
   if (design.dije) lines.push(`🦴 *Dije:* ${design.dije_shape}, color ${colorName(design.dije_color)}`)
+  if (design.dije) lines.push(`✨ *Glitter del dije:* ${glitterText(design.dije_glitter)}`)
+  if (design.dije && design.dije_notes?.trim()) lines.push(`💬 *Para el dije:* ${design.dije_notes.trim()}`)
   const feats = design.feature_ids.map((id) => byId[id]?.name).filter(Boolean)
   if (feats.length) lines.push(`⭐ *Pasantes al frente:* ${feats.join(', ')}`)
   if (design.dije && design.engraving.trim()) lines.push(`✍️ *Nombre en el dije (letras):* ${design.engraving.trim().toUpperCase()}`)

@@ -11,6 +11,7 @@ import Swatch, { finishName } from '../components/Swatch'
 import { toast } from '../components/Toast'
 import { auth as authApi, newOrderCode, orders, pets as petsApi, stockAlerts, uploadImage } from '../lib/api'
 import { BRAID_COLORS, DIJE_COLORS, NEUTRAL_CORD } from '../lib/defaults'
+import { GLITTER_AMOUNTS, GLITTER_COLORS, GLITTER_KINDS, MAX_GLITTER_COLORS, glitterText } from '../lib/glitter'
 import { MAX_BEADS, dijeAvailable, estimate, priceOf, styleName, money, pieceCounts, summarize } from '../lib/order'
 import type { CatalogItem, Pet } from '../lib/types'
 import { surprisePattern } from '../lib/surprise'
@@ -258,6 +259,9 @@ export default function Builder() {
             <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => onPhoto(e.target.files?.[0])} />
           </label>
         )}
+        <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-[60%] rounded-2xl bg-white/85 px-3 py-1 text-[11px] font-semibold text-ink/70 backdrop-blur md:bottom-5 md:left-5 md:text-xs">
+          Vista previa en 3D<span className="hidden sm:inline"> · el collar real, hecho a mano, puede variar un poco en colores y detalles</span>
+        </div>
         <div className={`absolute right-3 bottom-3 rounded-full bg-ink/80 ${view === 'pet' ? 'hidden' : ''} px-3 py-1 text-xs font-semibold text-white md:right-5 md:bottom-5`}>
           {design.neck_cm} cm · {pieces.reduce((s, p) => s + p.qty, 0)} piezas
         </div>
@@ -509,6 +513,67 @@ export default function Builder() {
                           ))}
                         </div>
                       </div>
+                      <div className="card space-y-4 p-4">
+                        <div>
+                          <span className="label">✨ Glitter adentro de la resina</span>
+                          <div className="flex flex-wrap gap-2">
+                            <button className="chip text-base" data-on={!design.dije_glitter} onClick={() => set({ dije_glitter: null })}>
+                              Sin glitter
+                            </button>
+                            {GLITTER_KINDS.map((g) => (
+                              <button key={g.k} title={g.hint} className="chip text-base" data-on={design.dije_glitter?.kind === g.k} onClick={() => set({ dije_glitter: { colors: ['holo'], amount: 2, ...design.dije_glitter, kind: g.k } })}>
+                                {g.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        {design.dije_glitter && (
+                          <>
+                            <div>
+                              <span className="label">
+                                Colores del glitter <span className="font-normal text-ink/50">(hasta {MAX_GLITTER_COLORS})</span>
+                              </span>
+                              <div className="flex flex-wrap gap-2">
+                                {GLITTER_COLORS.map((c) => {
+                                  const g = design.dije_glitter!
+                                  const on = g.colors.includes(c.k)
+                                  return (
+                                    <button
+                                      key={c.k}
+                                      title={c.name}
+                                      aria-label={c.name}
+                                      aria-pressed={on}
+                                      onClick={() => {
+                                        const colors = on ? g.colors.filter((x) => x !== c.k) : [...g.colors, c.k].slice(-MAX_GLITTER_COLORS)
+                                        set({ dije_glitter: { ...g, colors: colors.length ? colors : [c.k] } })
+                                      }}
+                                      className={`size-10 rounded-full ring-2 transition ${on ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
+                                      style={{ background: c.hex === 'holo' ? 'conic-gradient(from 20deg, #ff7ad9, #fff27a, #b8ff8a, #7fd3ff, #c9a2ff, #ff7ad9)' : `radial-gradient(circle at 30% 30%, #fff 0 8%, transparent 9%), radial-gradient(circle at 65% 60%, rgba(255,255,255,.8) 0 6%, transparent 7%), ${c.hex}` }}
+                                    />
+                                  )
+                                })}
+                              </div>
+                            </div>
+                            <div>
+                              <span className="label">¿Cuánto glitter?</span>
+                              <div className="flex gap-1 rounded-full bg-cream p-1">
+                                {GLITTER_AMOUNTS.map((a) => (
+                                  <button key={a.v} onClick={() => set({ dije_glitter: { ...design.dije_glitter!, amount: a.v } })} className={`flex-1 rounded-full px-3 py-2 text-sm font-bold ${design.dije_glitter!.amount === a.v ? 'bg-white shadow-sm' : 'text-ink/50'}`}>
+                                    {a.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </>
+                        )}
+                        <div>
+                          <label className="label" htmlFor="dijenotes">
+                            ¿Algo más para el dije? <span className="font-normal text-ink/50">(opcional)</span>
+                          </label>
+                          <textarea id="dijenotes" className="input text-base" rows={2} maxLength={300} placeholder="Ej: glitter solo en los bordes, que combine con el collar, una estrellita dorada al lado del nombre…" value={design.dije_notes ?? ''} onChange={(e) => set({ dije_notes: e.target.value })} />
+                          <p className="mt-1 text-xs text-ink/50">Cada dije se hace a mano: lo que ves es una idea de cómo queda y lo charlamos con vos por WhatsApp.</p>
+                        </div>
+                      </div>
                       <div>
                         <label className="label" htmlFor="engr">Nombre de tu mascota</label>
                         <input id="engr" className="input font-extrabold text-xl uppercase" maxLength={8} placeholder={pet?.name ?? 'Ej: MUNA'} value={design.engraving} onChange={(e) => set({ engraving: e.target.value })} />
@@ -559,6 +624,7 @@ export default function Builder() {
                     )}
                     {design.feature_ids.length > 0 && <Row k="Pasantes" v={design.feature_ids.map((id) => catalogById[id]?.name.replace('Pasante ', '')).join(', ')} />}
                     {design.dije && design.engraving && <Row k="Nombre en el dije" v={design.engraving.toUpperCase()} />}
+                    {design.dije && <Row k="Glitter del dije" v={glitterText(design.dije_glitter)} />}
                     <details className="pt-2">
                       <summary className="cursor-pointer text-sm font-bold text-blue">Ver lista de piezas ({pieces.reduce((s, p) => s + p.qty, 0)})</summary>
                       <ul className="mt-2 space-y-1 text-sm">
@@ -576,6 +642,9 @@ export default function Builder() {
                       </div>
                     )}
                   </div>
+                  <p className="rounded-2xl bg-cream p-3 text-sm text-ink/70">
+                    🎨 El collar que ves es una <b>vista previa en 3D</b>, una representación digital de tu diseño. Como cada collar se hace a mano, con cuentas y glitter reales, los colores, tamaños y brillos pueden variar un poco.
+                  </p>
                   {!pet && user && <p className="rounded-2xl bg-yellow/40 p-3 text-sm">Tip: elegí a tu mascota en el paso 1 así tenemos todos sus datos.</p>}
                   <button onClick={send} disabled={busy} className="btn btn-primary w-full text-xl">
                     {busy ? 'Enviando…' : user ? 'Enviar pedido 💌' : 'Crear cuenta y enviar 💌'}

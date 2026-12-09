@@ -68,6 +68,16 @@ export type CollarStyle = 'cuentas' | 'trenzado'
 
 export type DijeShape = 'hueso' | 'circulo' | 'flor'
 
+export type GlitterKind = 'fino' | 'escamas' | 'estrellas' | 'corazones' | 'petalos'
+/** glitter or little shapes poured into the dije's resin */
+export interface DijeGlitter {
+  kind: GlitterKind
+  /** keys from GLITTER_COLORS (max 3) */
+  colors: string[]
+  /** 1 = un toque, 2 = medio, 3 = bien cargado */
+  amount: 1 | 2 | 3
+}
+
 export interface CollarDesign {
   style: CollarStyle
   /** circumference of the neck in cm, the collar adds comfort room */
@@ -82,6 +92,10 @@ export interface CollarDesign {
   dije_shape: DijeShape
   /** phone printed on paper inside the dije; can differ from the account phone */
   dije_phone?: string
+  /** null/undefined = plain resin */
+  dije_glitter?: DijeGlitter | null
+  /** anything else the customer wants on the dije, in their words */
+  dije_notes?: string
   /** the customer set the neck size on purpose (required for the braided collar, which has a fixed buckle) */
   neck_set?: boolean
   /** pasantes placed at the front of the collar (0-3) */

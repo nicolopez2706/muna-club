@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Loader from '../../components/Loader'
+import CollarSketch from '../../components/CollarSketch'
 import Modal from '../../components/Modal'
 import { StatusBadge, statusDef, useStatuses } from '../../components/Status'
 import { toast } from '../../components/Toast'
@@ -7,7 +8,7 @@ import { orders as api, newOrderCode } from '../../lib/api'
 import { DEFAULT_DESIGN } from '../../lib/defaults'
 import { money, parseWhatsApp, styleName, whatsappLink } from '../../lib/order'
 import { fillTemplate, statusMessages } from '../../lib/mailTemplate'
-import type { CollarDesign, Order } from '../../lib/types'
+import type { CatalogItem, CollarDesign, Order } from '../../lib/types'
 import { useApp } from '../../store/app'
 
 const SOURCE: Record<string, string> = { web: '🌐 Web', manual: '✍️ Manual', whatsapp: '💬 WhatsApp' }
@@ -125,8 +126,37 @@ function Input({ label, value, onChange, type = 'text', inputMode }: { label: st
   )
 }
 
+/** the order text, with a small drawing of the collar next to the list of pieces */
+function OrderSummary({ order, byId }: { order: Order; byId: Record<string, CatalogItem> }) {
+  const text = order.summary.replace(/\*/g, '') || 'Sin detalle'
+  const at = text.indexOf('Piezas necesarias:')
+  const end = at < 0 ? -1 : text.indexOf('\n\n', at)
+  const before = at < 0 ? text : text.slice(0, at)
+  const pieces = at < 0 ? '' : text.slice(at, end < 0 ? undefined : end)
+  const after = at < 0 || end < 0 ? '' : text.slice(end)
+  const sketch = order.design && Object.keys(byId).length > 0 ? <CollarSketch design={order.design} byId={byId} width={280} /> : null
+  return (
+    <div className="rounded-2xl bg-cream p-4 text-sm">
+      <pre className="font-sans whitespace-pre-wrap">{before.trimEnd()}</pre>
+      {(pieces || sketch) && (
+        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+          <pre className="min-w-40 font-sans whitespace-pre-wrap">{pieces}</pre>
+          {sketch && (
+            <figure className="rounded-2xl bg-white p-2 shadow-sm">
+              {sketch}
+              <figcaption className="text-center text-[11px] text-ink/45">Así lo armó (de izquierda a derecha)</figcaption>
+            </figure>
+          )}
+        </div>
+      )}
+      {after.trim() && <pre className="mt-3 font-sans whitespace-pre-wrap">{after.trim()}</pre>}
+    </div>
+  )
+}
+
 export default function AdminOrders() {
   const site = useApp((s) => s.liveSite)
+  const catalogById = useApp((s) => s.catalogById)
   const statuses = useStatuses()
   const [list, setList] = useState<Order[] | null>(null)
   const [filter, setFilter] = useState<string>('todos')
@@ -238,7 +268,7 @@ export default function AdminOrders() {
               </button>
               {open === o.id && (
                 <div className="grid gap-6 border-t border-ink/5 p-5 md:grid-cols-[1.4fr_1fr]">
-                  <pre className="rounded-2xl bg-cream p-4 font-sans text-sm whitespace-pre-wrap">{o.summary.replace(/\*/g, '') || 'Sin detalle'}</pre>
+                  <OrderSummary order={o} byId={catalogById} />
                   <div className="space-y-4">
                     {!trash && (
                       <div>

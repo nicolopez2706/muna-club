@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import * as THREE from 'three'
-import type { CatalogItem, CollarDesign, DijeShape } from '../lib/types'
+import type { CatalogItem, CollarDesign, DijeGlitter, DijeShape } from '../lib/types'
+import { DijeGlitterMesh } from './glitter'
 import { pieceLen, pieceModel } from './pieces'
 import { beadMaterial, cordMaterial, letterMaterial, paperMaterial, tagGeo } from './materials'
 
@@ -309,7 +310,7 @@ function gs_dispose(m: Map<string, THREE.BufferGeometry[]>) {
  * Resin name tag (bone, round or flower) hanging from a split ring at the front, like the real Balu collar.
  * The name goes in letter beads on the front; the owner's phone is printed on paper sealed in the back.
  */
-function Dije({ color, name, shape, phone, scale, swing }: { color: string; name: string; shape: DijeShape; phone?: string; scale: number; swing: number }) {
+function Dije({ color, name, shape, phone, scale, swing, glitter }: { color: string; name: string; shape: DijeShape; phone?: string; scale: number; swing: number; glitter?: DijeGlitter | null }) {
   const letters = name
     .trim()
     .toUpperCase()
@@ -374,6 +375,7 @@ function Dije({ color, name, shape, phone, scale, swing }: { color: string; name
         </mesh>
         <group position={[0, loopY - 1.6 * mm - height / 2, 0]}>
           <mesh geometry={geo} material={resin} castShadow />
+          {glitter && <DijeGlitterMesh glitter={glitter} shape={shape} len={len} height={height} mm={mm} front={height * 0.13} />}
           {[...letters].map((ch, i) => (
             <mesh key={i} position={[(i - (letters.length - 1) / 2) * lb * 1.12, 0, height * 0.13 + 1.1 * mm]} rotation={[Math.PI / 2, 0, 0]} material={letterMaterial(ch)}>
               <cylinderGeometry args={[lb / 2, lb / 2, 2.4 * mm, 24]} />
@@ -455,7 +457,7 @@ export function Collar({
     <group>
       {braid ? <Braid colors={design.braid_colors.slice(0, 2)} gap={span} back={buckleSpan(scale)} /> : <Thread color={design.braid_colors[0]} />}
       {braid && <Buckle scale={scale} />}
-      {design.dije && <Dije color={design.dije_color} name={design.engraving} shape={design.dije_shape ?? 'hueso'} phone={phone ?? undefined} scale={scale} swing={dijeSwing} />}
+      {design.dije && <Dije color={design.dije_color} name={design.engraving} shape={design.dije_shape ?? 'hueso'} phone={phone ?? undefined} scale={scale} swing={dijeSwing} glitter={design.dije_glitter} />}
       {slots.map((s) => {
         const pos = new THREE.Vector3(RING_R * Math.sin(s.angle), -RING_R * Math.cos(s.angle), 0)
         const tangent = new THREE.Vector3(Math.cos(s.angle), Math.sin(s.angle), 0)
