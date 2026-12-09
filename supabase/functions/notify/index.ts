@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
     const { type, order_id, site_url } = await req.json()
-    const siteUrl = typeof site_url === 'string' && /^https:\/\/[\w.-]+(:\d+)?$/.test(site_url) ? site_url : 'https://muna-club.nicolopez2706.workers.dev'
+    const siteUrl = typeof site_url === 'string' && /^https:\/\/(www\.)?munaclub\.com\.ar$/.test(site_url) ? site_url : 'https://munaclub.com.ar'
     const url = Deno.env.get('SUPABASE_URL')!
     // the caller's own permissions decide what they can trigger
     const caller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
@@ -189,7 +189,7 @@ Deno.serve(async (req) => {
           cta: statusMessages(def).review ? { label: '⭐ Dejar mi opinión', url: `${siteUrl}/cuenta?opinar=${order.id}` } : { label: 'Ver mi pedido', url: `${siteUrl}/cuenta` },
         }),
       )
-      return reply('sent')
+      return reply(`sent:${customer}`)
     }
     return reply('nada para mandar')
   } catch (e) {

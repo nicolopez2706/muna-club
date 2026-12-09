@@ -331,6 +331,7 @@ async function mailOutcome(body: Record<string, unknown>): Promise<string | null
   }
   const r = String(data ?? '')
   if (r === 'sent') return '✉️ Mail enviado al cliente'
+  if (r.startsWith('sent:')) return `✉️ Mail enviado a ${r.slice(5)}`
   if (r === 'mails apagados') return 'Sin mail: "Mandar mails automáticos" está apagado en Ajustes'
   if (r === 'nada para mandar') return 'Sin mail: el aviso de cambio de estado está apagado en Ajustes'
   if (r === 'el cliente no tiene email') return 'Sin mail: este pedido no tiene email del cliente'
