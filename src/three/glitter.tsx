@@ -53,7 +53,7 @@ const HOLO = ['#ff7ad9', '#7fd3ff', '#b8ff8a', '#fff27a', '#c9a2ff', '#ffffff']
 export function DijeGlitterMesh({ glitter, shape, len, height, mm, front }: { glitter: DijeGlitter; shape: DijeShape; len: number; height: number; mm: number; front: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const k = KIND[glitter.kind] ?? KIND.fino
-  const count = Math.round(k.n * [0.45, 1, 2.1][glitter.amount - 1])
+  const count = Math.round(k.n * [0.45, 1, 4][glitter.amount - 1])
   const geo = useMemo(() => k.geo(k.size * mm), [k, mm])
   const mat = useMemo(() => new THREE.MeshPhysicalMaterial({ metalness: 0.85, roughness: 0.22, iridescence: 1, iridescenceIOR: 1.6, side: THREE.DoubleSide, envMapIntensity: 1.6 }), [])
   useEffect(() => () => (geo.dispose(), mat.dispose()), [geo, mat])

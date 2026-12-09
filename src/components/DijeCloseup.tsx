@@ -115,7 +115,7 @@ export default function DijeCloseup({ shape, color, name, glitter, className = '
     if (glitter) {
       const k = KIND[glitter.kind] ?? KIND.fino
       const area = Math.PI * (tl / 2) * (th / 2) * (shape === 'hueso' ? 1.1 : 0.85)
-      const n = Math.max(glitter.kind === 'fino' ? 40 : 7, Math.round((area / 1e4) * k.density * [0.45, 1, 2.3][glitter.amount - 1]))
+      const n = Math.max(glitter.kind === 'fino' ? 40 : 7, Math.round((area / 1e4) * k.density * [0.45, 1, 4.5][glitter.amount - 1]))
       const r = rng(n * 13 + glitter.kind.length * 101 + glitter.colors.join().length)
       const cols = glitter.colors.length ? glitter.colors : ['holo']
       for (let i = 0; i < n; i++) {

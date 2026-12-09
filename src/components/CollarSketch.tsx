@@ -73,7 +73,7 @@ export default function CollarSketch({ design, byId, width = 300 }: { design: Co
             )}
             {/* glitter */}
             {glitter &&
-              Array.from({ length: [10, 22, 40][glitter.amount - 1] }, (_, i) => {
+              Array.from({ length: [10, 22, 60][glitter.amount - 1] }, (_, i) => {
                 const a = rnd() * Math.PI * 2
                 const rr = Math.sqrt(rnd())
                 const x = dx + Math.cos(a) * rr * (design.dije_shape === 'hueso' ? tagW / 2 - 8 : tagH / 2 - 6)
