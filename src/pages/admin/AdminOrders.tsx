@@ -243,7 +243,13 @@ export default function AdminOrders() {
                     {!trash && (
                       <div>
                         <label className="label" htmlFor={`st-${o.id}`}>Estado</label>
-                        <select id={`st-${o.id}`} className="input text-base" value={st.key} onChange={(e) => act(() => api.setStatus(o.id, e.target.value), `Pedido ${o.code ?? ''} → ${statusDef(statuses, e.target.value).label}`)}>
+                        <select id={`st-${o.id}`} className="input text-base" value={st.key} onChange={(e) => {
+                            const label = statusDef(statuses, e.target.value).label
+                            act(async () => {
+                              const mail = await api.setStatus(o.id, e.target.value)
+                              if (mail) setTimeout(() => toast(mail, mail.startsWith('No se') ? 'error' : 'ok'), 1800)
+                            }, `Pedido ${o.code ?? ''} → ${label}`)
+                          }}>
                           {statuses.map((s) => (
                             <option key={s.key} value={s.key}>
                               {s.label}

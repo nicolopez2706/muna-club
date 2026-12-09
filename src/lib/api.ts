@@ -319,6 +319,25 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const newOrderCode = () => 'OC-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('')
 
 /** asks the mail function (if the shop set it up) to send the automatic emails; never blocks the UI */
+/** sends a mail through the function and says in plain words what happened (shown to the admin) */
+async function mailOutcome(body: Record<string, unknown>): Promise<string | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.functions.invoke('notify', { body: { ...body, site_url: location.origin } })
+  if (error) {
+    const ctx = (error as { context?: Response }).context
+    const detail = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null
+    if (typeof detail === 'string') return `No se mandó el mail: ${/Invalid login|535|Username and Password/i.test(detail) ? 'Gmail no aceptó la clave de aplicación' : detail}`
+    return 'No se mandó el mail: no respondió la función "notify" de Supabase'
+  }
+  const r = String(data ?? '')
+  if (r === 'sent') return '✉️ Mail enviado al cliente'
+  if (r === 'mails apagados') return 'Sin mail: "Mandar mails automáticos" está apagado en Ajustes'
+  if (r === 'nada para mandar') return 'Sin mail: el aviso de cambio de estado está apagado en Ajustes'
+  if (r === 'el cliente no tiene email') return 'Sin mail: este pedido no tiene email del cliente'
+  if (r === 'este estado no manda mail') return null
+  return r ? `Mail: ${r}` : null
+}
+
 function notify(body: Record<string, unknown>) {
   if (!supabase) return
   supabase.functions.invoke('notify', { body: { ...body, site_url: location.origin } }).catch(() => {})
@@ -364,7 +383,7 @@ export const orders = {
       return
     }
     must(await supabase.from('orders').update({ status }).eq('id', id))
-    notify({ type: 'status_changed', order_id: id })
+    return mailOutcome({ type: 'status_changed', order_id: id })
   },
   async update(id: string, patch: Partial<Order>) {
     if (!supabase) {
