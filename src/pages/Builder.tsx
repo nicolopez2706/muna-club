@@ -3,6 +3,7 @@ import { lazyFresh } from '../lib/lazy'
 import { shrinkPhoto } from '../lib/photo'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import DijeCloseup from '../components/DijeCloseup'
 import Modal from '../components/Modal'
 import PetAvatar from '../components/PetAvatar'
 import PatternTray from '../components/PatternTray'
@@ -514,6 +515,10 @@ export default function Builder() {
                         </div>
                       </div>
                       <div className="card space-y-4 p-4">
+                        <figure className="-mx-1 rounded-2xl bg-cream/70 py-3 text-center">
+                          <DijeCloseup shape={design.dije_shape ?? 'hueso'} color={design.dije_color} name={design.engraving || pet?.name || 'MUNA'} glitter={design.dije_glitter} className="mx-auto" />
+                          <figcaption className="mt-1 text-xs text-ink/50">🔍 Tu dije de cerca · aproximado, cada uno sale único</figcaption>
+                        </figure>
                         <div>
                           <span className="label">✨ Glitter adentro de la resina</span>
                           <div className="flex flex-wrap gap-2">

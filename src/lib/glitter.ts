@@ -3,10 +3,10 @@ import type { DijeGlitter, GlitterKind } from './types'
 
 export const GLITTER_KINDS: { k: GlitterKind; label: string; hint: string }[] = [
   { k: 'fino', label: 'Glitter fino', hint: 'polvito brillante' },
-  { k: 'escamas', label: 'Escamas', hint: 'brillos grandes' },
+  { k: 'escamas', label: 'Escamas', hint: 'confeti brillante' },
   { k: 'estrellas', label: 'Estrellitas', hint: '' },
-  { k: 'corazones', label: 'Corazones', hint: '' },
-  { k: 'petalos', label: 'Pétalos', hint: 'tipo flor de cerezo' },
+  { k: 'corazones', label: 'Formitas', hint: 'corazones, lunas, mariposas' },
+  { k: 'petalos', label: 'Florcitas', hint: 'pétalos tipo flor de cerezo' },
 ]
 
 /** 'holo' = holographic, a rainbow that changes with the light */
@@ -14,15 +14,16 @@ export const GLITTER_COLORS: { k: string; name: string; hex: string }[] = [
   { k: 'holo', name: 'Holográfico', hex: 'holo' },
   { k: 'plateado', name: 'Plateado', hex: '#d9dde3' },
   { k: 'dorado', name: 'Dorado', hex: '#e2b84a' },
-  { k: 'rosa', name: 'Rosa', hex: '#ff9ad5' },
-  { k: 'fucsia', name: 'Fucsia', hex: '#ff2fa8' },
-  { k: 'lila', name: 'Lila', hex: '#b48cff' },
-  { k: 'celeste', name: 'Celeste', hex: '#7fd3ff' },
-  { k: 'azul', name: 'Azul', hex: '#2f5bff' },
-  { k: 'verde', name: 'Verde', hex: '#36d27a' },
-  { k: 'amarillo', name: 'Amarillo', hex: '#ffe33b' },
-  { k: 'naranja', name: 'Naranja', hex: '#ff8a2b' },
-  { k: 'rojo', name: 'Rojo', hex: '#ff3040' },
+  { k: 'blanco', name: 'Blanco', hex: '#f7f5ff' },
+  { k: 'rosa', name: 'Rosa', hex: '#ff8fc8' },
+  { k: 'fucsia', name: 'Fucsia flúor', hex: '#ff1f9e' },
+  { k: 'lila', name: 'Lila', hex: '#a66bff' },
+  { k: 'celeste', name: 'Celeste', hex: '#45d4ff' },
+  { k: 'azul', name: 'Azul', hex: '#2a5cff' },
+  { k: 'verde', name: 'Verde flúor', hex: '#6dff3a' },
+  { k: 'amarillo', name: 'Amarillo flúor', hex: '#f2ff2a' },
+  { k: 'naranja', name: 'Naranja flúor', hex: '#ff6a1a' },
+  { k: 'rojo', name: 'Rojo', hex: '#ff2638' },
 ]
 export const MAX_GLITTER_COLORS = 3
 export const GLITTER_AMOUNTS = [
