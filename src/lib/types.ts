@@ -120,6 +120,21 @@ export interface Order {
   admin_note?: string | null
 }
 
+/** a money movement that isn't a web order: purchase invoices, expenses, other income */
+export interface Movement {
+  id: string
+  kind: 'egreso' | 'ingreso'
+  date: string // yyyy-mm-dd
+  supplier?: string | null
+  category: string
+  description?: string | null
+  amount: number
+  payment_method?: string | null
+  invoice_number?: string | null
+  receipt_path?: string | null
+  created_at: string
+}
+
 export interface StockAlert {
   id: string
   item_id: string

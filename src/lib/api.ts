@@ -5,7 +5,7 @@
  */
 import { supabase } from './supabase'
 import { DEFAULT_CATALOG, DEFAULT_CONTENT } from './defaults'
-import type { CatalogItem, MailSettings, Order, OrderStatus, Pet, Profile, Review, SiteContent, StockAlert } from './types'
+import type { CatalogItem, MailSettings, Movement, Order, OrderStatus, Pet, Profile, Review, SiteContent, StockAlert } from './types'
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
 
@@ -20,6 +20,7 @@ interface DemoDB {
   session: string | null
   alerts?: StockAlert[]
   reviews?: Review[]
+  movements?: Movement[]
   drafts?: Record<string, unknown>
   private?: Record<string, unknown>
 }
@@ -63,6 +64,7 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
 
 /** errors that mean a SQL file was not run yet in Supabase */
 function friendlyDbError(msg: string) {
+  if (/movements|bucket not found/i.test(msg)) return 'Falta correr contabilidad.sql en Supabase (SQL Editor).'
   if (/permission denied for table/i.test(msg)) return 'Falta correr permisos.sql en Supabase (SQL Editor).'
   if (/does not exist|could not find the table|schema cache/i.test(msg)) return 'Falta correr admin-v2.sql en Supabase (SQL Editor).'
   return msg
@@ -498,6 +500,57 @@ export const reviews = {
       return
     }
     must(await supabase.from('reviews').delete().eq('id', id))
+  },
+}
+
+/* ---------------- movements: purchase invoices, expenses and other income (admin only) ---------------- */
+export type MovementInput = Omit<Movement, 'id' | 'created_at'>
+const byDate = (a: Movement, b: Movement) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.created_at < b.created_at ? 1 : -1)
+export const movements = {
+  async all(): Promise<Movement[]> {
+    if (!supabase) return [...(demo.read().movements ?? [])].sort(byDate)
+    const { data, error } = await supabase.from('movements').select('*').order('date', { ascending: false }).order('created_at', { ascending: false })
+    if (error) throw new Error(/does not exist|schema cache|movements/i.test(error.message) ? 'Falta correr contabilidad.sql en Supabase (SQL Editor).' : friendlyDbError(error.message))
+    return (data ?? []).map((m) => ({ ...m, amount: Number(m.amount) }))
+  },
+  async save(m: MovementInput, id?: string): Promise<Movement> {
+    if (!supabase) {
+      let out!: Movement
+      demo.update((db) => {
+        db.movements ??= []
+        const old = id ? db.movements.find((x) => x.id === id) : undefined
+        out = { ...m, id: old?.id ?? uid(), created_at: old?.created_at ?? new Date().toISOString() }
+        db.movements = [...db.movements.filter((x) => x.id !== out.id), out]
+      })
+      return out
+    }
+    const q = id ? supabase.from('movements').update(m).eq('id', id) : supabase.from('movements').insert(m)
+    const row = must(await q.select().single()) as Movement
+    return { ...row, amount: Number(row.amount) }
+  },
+  async remove(m: Movement) {
+    if (!supabase) {
+      demo.update((db) => (db.movements = (db.movements ?? []).filter((x) => x.id !== m.id)))
+      return
+    }
+    must(await supabase.from('movements').delete().eq('id', m.id))
+    if (m.receipt_path && !m.receipt_path.startsWith('data:')) await supabase.storage.from('receipts').remove([m.receipt_path])
+  },
+  /** stores a receipt (photo or PDF) in the private folder; returns the path to save on the movement */
+  async uploadReceipt(file: File): Promise<string> {
+    if (!supabase) return await uploadImage(file, 'site')
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const d = new Date()
+    const path = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${uid()}.${ext}`
+    must(await supabase.storage.from('receipts').upload(path, file, { upsert: false, contentType: file.type || undefined }))
+    return path
+  },
+  /** a link that works for one hour (the folder is private) */
+  async receiptUrl(path: string): Promise<string> {
+    if (!supabase || path.startsWith('data:')) return path
+    const { data, error } = await supabase.storage.from('receipts').createSignedUrl(path, 3600)
+    if (error) throw new Error(error.message)
+    return data.signedUrl
   },
 }
 

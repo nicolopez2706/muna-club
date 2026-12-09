@@ -14,7 +14,7 @@ import { useApp } from '../../store/app'
 
 const TABS = [
   { to: 'pedidos', label: 'Pedidos', emoji: '📦' },
-  { to: 'ventas', label: 'Ventas', emoji: '📈' },
+  { to: 'ventas', label: 'Ventas y costos', emoji: '📈' },
   { to: 'productos', label: 'Productos y precios', emoji: '📿' },
   { to: 'clientes', label: 'Clientes', emoji: '👥' },
   { to: 'opiniones', label: 'Opiniones', emoji: '⭐' },
