@@ -286,6 +286,11 @@ export const catalog = {
 
 /* ---------------- pets ---------------- */
 export const pets = {
+  /** admin: every customer's pets */
+  async all(): Promise<Pet[]> {
+    if (!supabase) return demo.read().pets
+    return must(await supabase.from('pets').select('*').order('created_at', { ascending: false })) ?? []
+  },
   async mine(): Promise<Pet[]> {
     const me = await auth.current()
     if (!me) return []
