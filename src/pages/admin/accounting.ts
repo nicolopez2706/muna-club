@@ -176,7 +176,7 @@ function ledgerSheet(l: ReturnType<typeof ledger>, start: Date): Sheet {
     stickyRowsCount: 1,
     columns: [12, 44, 22, 16, 16, 16].map((width) => ({ width })),
     data: [
-      head(['Fecha', 'Concepto', 'Categoría', 'Debe (entra)', 'Haber (sale)', 'Saldo']),
+      head(['Fecha', 'Concepto', 'Categoría', 'Debe', 'Haber', 'Saldo']),
       [date(iso(start)), text('Saldo anterior', { fontWeight: 'bold' }), null, null, null, money(l.opening, { fontWeight: 'bold' })],
       ...l.rows.map((r) => [date(r.date), text(r.concept), text(r.category), r.debe ? money(r.debe) : null, r.haber ? money(r.haber) : null, money(r.saldo)]),
       total('Totales del período', 3, l.debe, l.haber, l.closing),
