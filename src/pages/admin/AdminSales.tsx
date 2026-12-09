@@ -440,7 +440,7 @@ export default function AdminSales() {
           <div className="grid gap-6 md:grid-cols-2">
             <section className="card p-5">
               <div className="flex items-baseline justify-between">
-                <h3 className="text-lg font-extrabold">¿En qué se va la plata?</h3>
+                <h3 className="text-lg font-extrabold">Egresos</h3>
                 <span className="text-sm font-bold">{fmt(s.costs)}</span>
               </div>
               <div className="mt-3 space-y-2.5">
