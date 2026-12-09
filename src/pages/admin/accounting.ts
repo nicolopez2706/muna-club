@@ -190,7 +190,7 @@ function summarySheet(s: Summary, prev: Summary | null, cats: ReturnType<typeof 
     sheet: 'Resumen',
     columns: [30, 18, 18, 12].map((width) => ({ width })),
     data: [
-      [text('Muna Club · Ventas y costos', { fontWeight: 'bold', fontSize: 16, height: 26 })],
+      [text('Muna Club · Contabilidad', { fontWeight: 'bold', fontSize: 16, height: 26 })],
       [text(rangeText)],
       [],
       head(['Resultado', 'Este período', prev ? 'Período anterior' : '', prev ? 'Cambio' : '']),
@@ -239,7 +239,7 @@ export async function exportPdf(c: ExportCtx, fmt: (n: number) => string, insigh
   const doc = new jsPDF()
   const lastY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY
   doc.setFontSize(18)
-  doc.text('Muna Club · Ventas y costos', 14, 18)
+  doc.text('Muna Club · Contabilidad', 14, 18)
   doc.setFontSize(10)
   doc.setTextColor(110)
   doc.text(c.rangeText, 14, 25)
