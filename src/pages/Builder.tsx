@@ -12,6 +12,7 @@ import Swatch, { finishName } from '../components/Swatch'
 import { toast } from '../components/Toast'
 import { auth as authApi, newOrderCode, orders, pets as petsApi, stockAlerts, uploadImage } from '../lib/api'
 import { BRAID_COLORS, DIJE_COLORS, NEUTRAL_CORD } from '../lib/defaults'
+import { isAvailable, unavailableIn } from '../lib/availability'
 import { GLITTER_AMOUNTS, GLITTER_COLORS, GLITTER_KINDS, MAX_GLITTER_COLORS, glitterText } from '../lib/glitter'
 import { MAX_BEADS, dijeAvailable, estimate, priceOf, styleName, money, pieceCounts, summarize } from '../lib/order'
 import type { CatalogItem, Pet } from '../lib/types'
@@ -103,6 +104,8 @@ function NotifyForm({ item, onDone }: { item: CatalogItem; onDone: () => void })
 
 export default function Builder() {
   const { user, catalog, catalogById, site } = useApp()
+  const has = (k: Parameters<typeof isAvailable>[1], v: string) => isAvailable(site, k, v)
+  const outBg = (bg: string, ok: boolean) => (ok ? bg : `linear-gradient(135deg, transparent 45%, #2b1838 46% 54%, transparent 55%), ${bg}`)
   const { design, set, petId, setPet, step, setStep } = useDesign()
   const [myPets, setMyPets] = useState<Pet[]>([])
   const [addPet, setAddPet] = useState(false)
@@ -188,6 +191,11 @@ export default function Builder() {
     if (design.braid_colors.includes(NEUTRAL_CORD)) {
       go(STEPS.findIndex((s) => s.key === 'pattern'))
       return toast('Falta elegir el color del hilo', 'error')
+    }
+    const missing = unavailableIn(design, site)
+    if (missing.length) {
+      go(STEPS.findIndex((s) => s.key === (missing[0] === 'un color de hilo' ? 'pattern' : 'details')))
+      return toast(`Se nos acabó ${missing.join(' y ')}: elegí otro, porfa 🙏`, 'error')
     }
     const dijeOn = design.dije && dijeAvailable(design.style, site.pricing)
     const phone = (design.dije_phone ?? user.phone ?? '').trim()
@@ -391,7 +399,7 @@ export default function Builder() {
                       <span className="label">Color del cordón</span>
                       <div className="flex flex-wrap gap-2">
                         {BRAID_COLORS.map((c) => (
-                          <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => set({ braid_colors: [c.hex, design.braid_colors[1] && design.braid_colors[1] !== NEUTRAL_CORD ? design.braid_colors[1] : c.hex] })} className={`size-11 rounded-full ring-2 transition ${design.braid_colors[0] === c.hex ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'}`} style={{ background: cordBg(c.hex) }} />
+                          <button key={c.hex} title={has('cord', c.hex) ? c.name : `${c.name}: sin stock por ahora`} aria-label={c.name} disabled={!has('cord', c.hex)} onClick={() => set({ braid_colors: [c.hex, design.braid_colors[1] && design.braid_colors[1] !== NEUTRAL_CORD ? design.braid_colors[1] : c.hex] })} className={`size-11 rounded-full ring-2 transition ${design.braid_colors[0] === c.hex ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'} disabled:cursor-not-allowed disabled:opacity-35`} style={{ background: outBg(cordBg(c.hex), has('cord', c.hex)) }} />
                         ))}
                       </div>
                     </div>
@@ -403,8 +411,9 @@ export default function Builder() {
                           {BRAID_COLORS.map((c) => (
                             <button
                               key={c.hex}
-                              title={c.name}
+                              title={has('cord', c.hex) ? c.name : `${c.name}: sin stock por ahora`}
                               aria-label={c.name}
+                              disabled={!has('cord', c.hex)}
                               onClick={() => {
                                 const next = design.braid_colors.slice(0, 2)
                                 while (next.length < 2) next.push(next[0] ?? c.hex)
@@ -413,8 +422,8 @@ export default function Builder() {
                                 if (next[1 - slot] === NEUTRAL_CORD) next[1 - slot] = c.hex
                                 set({ braid_colors: next })
                               }}
-                              className={`size-11 rounded-full ring-2 transition ${design.braid_colors[slot] === c.hex ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
-                              style={{ background: cordBg(c.hex) }}
+                              className={`size-11 rounded-full ring-2 transition disabled:cursor-not-allowed disabled:opacity-35 ${design.braid_colors[slot] === c.hex ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
+                              style={{ background: outBg(cordBg(c.hex), has('cord', c.hex)) }}
                             />
                           ))}
                         </div>
@@ -500,7 +509,7 @@ export default function Builder() {
                               ['flor', 'Flor', '🌼'],
                             ] as const
                           ).map(([v, t, e]) => (
-                            <button key={v} onClick={() => set({ dije_shape: v })} className="chip text-base" data-on={(design.dije_shape ?? 'hueso') === v}>
+                            <button key={v} disabled={!has('shape', v)} onClick={() => set({ dije_shape: v })} className="chip text-base disabled:cursor-not-allowed disabled:line-through disabled:opacity-40" data-on={(design.dije_shape ?? 'hueso') === v}>
                               {e} {t}
                             </button>
                           ))}
@@ -510,7 +519,7 @@ export default function Builder() {
                         <span className="label">Color del dije</span>
                         <div className="flex flex-wrap gap-2">
                           {DIJE_COLORS.map((c) => (
-                            <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => set({ dije_color: c.hex })} className={`size-11 rounded-full ring-2 transition ${design.dije_color === c.hex ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'}`} style={{ background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.7) 0 12%, transparent 30%), ${c.hex}` }} />
+                            <button key={c.hex} title={has('dije', c.hex) ? c.name : `${c.name}: sin stock por ahora`} aria-label={c.name} disabled={!has('dije', c.hex)} onClick={() => set({ dije_color: c.hex })} className={`size-11 rounded-full ring-2 transition disabled:cursor-not-allowed disabled:opacity-35 ${design.dije_color === c.hex ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'}`} style={{ background: outBg(`radial-gradient(circle at 35% 30%, rgba(255,255,255,.7) 0 12%, transparent 30%), ${c.hex}`, has('dije', c.hex)) }} />
                           ))}
                         </div>
                       </div>
@@ -526,7 +535,7 @@ export default function Builder() {
                               Sin glitter
                             </button>
                             {GLITTER_KINDS.map((g) => (
-                              <button key={g.k} title={g.hint} className="chip text-base" data-on={design.dije_glitter?.kind === g.k} onClick={() => set({ dije_glitter: { colors: ['holo'], amount: 2, ...design.dije_glitter, kind: g.k } })}>
+                              <button key={g.k} title={has('gkind', g.k) ? g.hint : 'Sin stock por ahora'} disabled={!has('gkind', g.k)} className="chip text-base disabled:cursor-not-allowed disabled:line-through disabled:opacity-40" data-on={design.dije_glitter?.kind === g.k} onClick={() => set({ dije_glitter: { colors: ['holo'], amount: 2, ...design.dije_glitter, kind: g.k } })}>
                                 {g.label}
                               </button>
                             ))}
@@ -545,15 +554,16 @@ export default function Builder() {
                                   return (
                                     <button
                                       key={c.k}
-                                      title={c.name}
+                                      title={has('gcolor', c.k) ? c.name : `${c.name}: sin stock por ahora`}
                                       aria-label={c.name}
                                       aria-pressed={on}
+                                      disabled={!has('gcolor', c.k) && !on}
                                       onClick={() => {
                                         const colors = on ? g.colors.filter((x) => x !== c.k) : [...g.colors, c.k].slice(-MAX_GLITTER_COLORS)
                                         set({ dije_glitter: { ...g, colors: colors.length ? colors : [c.k] } })
                                       }}
-                                      className={`size-10 rounded-full ring-2 transition ${on ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
-                                      style={{ background: c.hex === 'holo' ? 'conic-gradient(from 20deg, #ff7ad9, #fff27a, #b8ff8a, #7fd3ff, #c9a2ff, #ff7ad9)' : `radial-gradient(circle at 30% 30%, #fff 0 8%, transparent 9%), radial-gradient(circle at 65% 60%, rgba(255,255,255,.8) 0 6%, transparent 7%), ${c.hex}` }}
+                                      className={`size-10 rounded-full ring-2 transition disabled:cursor-not-allowed disabled:opacity-35 ${on ? 'scale-110 ring-blue ring-offset-2' : 'ring-ink/20 hover:scale-105'}`}
+                                      style={{ background: !has('gcolor', c.k) ? outBg(c.hex === 'holo' ? 'conic-gradient(from 20deg, #ff7ad9, #fff27a, #b8ff8a, #7fd3ff, #c9a2ff, #ff7ad9)' : c.hex, false) : c.hex === 'holo' ? 'conic-gradient(from 20deg, #ff7ad9, #fff27a, #b8ff8a, #7fd3ff, #c9a2ff, #ff7ad9)' : `radial-gradient(circle at 30% 30%, #fff 0 8%, transparent 9%), radial-gradient(circle at 65% 60%, rgba(255,255,255,.8) 0 6%, transparent 7%), ${c.hex}` }}
                                     />
                                   )
                                 })}

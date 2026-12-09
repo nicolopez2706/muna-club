@@ -59,6 +59,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     { key: 'cancelado', label: 'Cancelado', color: 'bg-ink/15', cancel: true },
   ],
   tracking: { ga_id: '', pixel_id: '' },
+  availability: { off: [] },
   pricing: { trenzado_con: 18000, trenzado_sin: 14000, regulable_con: 12000, regulable_sin: 9500, regulable_con_pronto: false, currency: 'ARS', show_prices: true },
   admins: ['guadacevedo@gmail.com'],
 }

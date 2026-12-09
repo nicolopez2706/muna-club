@@ -210,4 +210,6 @@ export interface SiteContent {
   admins: string[]
   order_statuses: StatusDef[]
   tracking: { ga_id: string; pixel_id: string }
+  /** things without a count that ran out, as "kind:value" (see lib/availability) */
+  availability: { off: string[] }
 }

@@ -1,11 +1,91 @@
 import { useEffect, useState } from 'react'
 import Swatch from '../../components/Swatch'
 import { toast } from '../../components/Toast'
-import { stockAlerts } from '../../lib/api'
+import { availKey, type AvailKind } from '../../lib/availability'
+import { content, stockAlerts } from '../../lib/api'
+import { BRAID_COLORS, DIJE_COLORS } from '../../lib/defaults'
+import { GLITTER_COLORS, GLITTER_KINDS } from '../../lib/glitter'
 import type { StockAlert } from '../../lib/types'
 import { useApp } from '../../store/app'
 import AdminCatalog from './AdminCatalog'
 import { PricingSection } from './AdminSettings'
+
+const GROUPS: { kind: AvailKind; title: string; items: { v: string; name: string; swatch?: string }[] }[] = [
+  { kind: 'cord', title: '🧵 Colores de hilo', items: BRAID_COLORS.map((c) => ({ v: c.hex, name: c.name, swatch: c.hex })) },
+  { kind: 'dije', title: '🦴 Colores de resina del dije', items: DIJE_COLORS.map((c) => ({ v: c.hex, name: c.name, swatch: c.hex })) },
+  {
+    kind: 'shape',
+    title: '🦴 Formas del dije',
+    items: [
+      { v: 'hueso', name: 'Huesito' },
+      { v: 'circulo', name: 'Chapita' },
+      { v: 'flor', name: 'Flor' },
+    ],
+  },
+  { kind: 'gkind', title: '✨ Tipos de glitter', items: GLITTER_KINDS.map((g) => ({ v: g.k, name: g.label })) },
+  { kind: 'gcolor', title: '🌈 Colores de glitter', items: GLITTER_COLORS.map((c) => ({ v: c.k, name: c.name, swatch: c.hex === 'holo' ? 'conic-gradient(#ff7ad9, #fff27a, #b8ff8a, #7fd3ff, #c9a2ff, #ff7ad9)' : c.hex })) },
+]
+
+/** on/off stock for what isn't counted by units; saves right away, like the pieces' stock */
+function AvailabilitySection() {
+  const live = useApp((s) => s.liveSite)
+  const off = live.availability?.off ?? []
+  const [busy, setBusy] = useState(false)
+  async function toggle(key: string, name: string) {
+    const isOff = off.includes(key)
+    const next = isOff ? off.filter((k) => k !== key) : [...off, key]
+    setBusy(true)
+    try {
+      await content.save('availability', { off: next })
+      await useApp.getState().refreshSite()
+      toast(isOff ? `${name}: hay ✅` : `${name}: no hay, ya no se puede elegir`)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const outCount = off.length
+  return (
+    <section>
+      <h2 className="mb-1 text-2xl font-extrabold">Hay / no hay</h2>
+      <p className="mb-4 text-sm text-ink/60">
+        Hilos, resinas y glitter no se cuentan por unidad: tocá para marcar si hay o no hay. Lo que no hay aparece tachado en el diseñador y no se puede elegir. Se guarda al instante.
+        {outCount > 0 && <b className="text-orange"> Ahora faltan {outCount}.</b>}
+      </p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {GROUPS.map((g) => (
+          <div key={g.kind} className="card p-4">
+            <h3 className="mb-3 font-extrabold">{g.title}</h3>
+            <div className="flex flex-wrap gap-2">
+              {g.items.map((it) => {
+                const key = availKey(g.kind, it.v)
+                const has = !off.includes(key)
+                return (
+                  <button
+                    key={key}
+                    disabled={busy}
+                    onClick={() => toggle(key, it.name)}
+                    aria-pressed={has}
+                    className={`inline-flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold transition ${has ? 'bg-white ring-2 ring-emerald-500/60' : 'bg-ink/5 text-ink/45 ring-1 ring-ink/10'}`}
+                  >
+                    {it.swatch ? (
+                      <span className={`size-6 rounded-full ring-1 ring-ink/15 ${has ? '' : 'opacity-40'}`} style={{ background: it.swatch }} />
+                    ) : (
+                      <span className="grid size-6 place-items-center">{has ? '✅' : '⛔'}</span>
+                    )}
+                    <span className={has ? '' : 'line-through'}>{it.name}</span>
+                    {it.swatch && <span className="text-xs">{has ? 'hay' : 'no hay'}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 /** customers waiting for a piece to come back */
 function AlertsSection() {
@@ -83,6 +163,7 @@ export default function AdminProducts() {
     <div className="space-y-6">
       <PricingSection />
       <AlertsSection />
+      <AvailabilitySection />
       <section>
         <h2 className="mb-1 text-2xl font-extrabold">Piezas</h2>
         <p className="mb-4 text-sm text-ink/60">Cada pieza es una variante. El stock se guarda al instante; el resto de los cambios queda en borrador hasta que publiques.</p>
