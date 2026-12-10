@@ -1,3 +1,4 @@
+import { shrinkPhoto } from '../lib/photo'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState, type FormEvent } from 'react'
 import { pets, uploadImage } from '../lib/api'
@@ -44,9 +45,11 @@ export default function PetForm({ initial, onSaved, onCancel }: { initial?: Part
 
   async function onPhoto(f?: File) {
     if (!f) return
-    if (f.size > 6_000_000) return toast('La foto es muy pesada (máx 6 MB)', 'error')
     try {
-      set({ photo_url: await uploadImage(f, 'pets') })
+      // phone photos are huge (and often HEIC): make them a light JPEG first
+      const small = await shrinkPhoto(f, 1400).catch(() => f)
+      if (small.size > 8_000_000) return toast('La foto es muy pesada (máx 8 MB)', 'error')
+      set({ photo_url: await uploadImage(small, 'pets') })
     } catch (err) {
       toast((err as Error).message, 'error')
     }

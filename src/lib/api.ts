@@ -652,8 +652,15 @@ export async function uploadImage(file: File, folder: 'catalog' | 'pets' | 'site
       r.readAsDataURL(file)
     })
   }
-  const ext = file.name.split('.').pop() || 'jpg'
-  const path = `${folder}/${uid()}.${ext}`
-  must(await supabase.storage.from('media').upload(path, file, { cacheControl: '31536000', upsert: false }))
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
+  // customers' pet photos go in their own folder: pets/<user id>/...
+  let path = `${folder}/${uid()}.${ext}`
+  if (folder === 'pets') {
+    const { data } = await supabase.auth.getUser()
+    if (!data.user) throw new Error('Iniciá sesión para subir la foto')
+    path = `pets/${data.user.id}/${uid()}.${ext}`
+  }
+  const { error } = await supabase.storage.from('media').upload(path, file, { cacheControl: '31536000', upsert: false, contentType: file.type || undefined })
+  if (error) throw new Error(/row-level|policy|unauthorized|403/i.test(error.message) ? 'No pudimos guardar la foto: falta un permiso en el servidor. Ya nos avisaste, lo arreglamos 🙏' : /mime|type/i.test(error.message) ? 'Ese formato de foto no va. Probá con una JPG o PNG.' : /size|large/i.test(error.message) ? 'La foto es muy pesada' : error.message)
   return supabase.storage.from('media').getPublicUrl(path).data.publicUrl
 }
