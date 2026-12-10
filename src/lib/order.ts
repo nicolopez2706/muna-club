@@ -1,6 +1,5 @@
 import { glitterText } from './glitter'
 import { colorName } from './defaults'
-import { layoutCollar } from '../three/Collar'
 import type { CatalogItem, CollarDesign, Pet, Profile, SiteContent } from './types'
 
 export function money(n: number, currency = 'ARS') {
@@ -9,12 +8,14 @@ export function money(n: number, currency = 'ARS') {
 
 /** Counts every piece the collar uses (both sides) so the maker knows exactly what to prepare. */
 export function pieceCounts(design: CollarDesign, byId: Record<string, CatalogItem>) {
-  const { slots } = layoutCollar(design, byId)
+  // same pieces the 3D collar places: up to 10 mostacillas at the front, plus the pasantes
+  // (kept free of three.js so the home page doesn't have to download the 3D engine to start)
+  const items = [...design.pattern.map((id) => byId[id]).filter(Boolean).slice(0, 10), ...design.feature_ids.map((id) => byId[id]).filter(Boolean)]
   const counts = new Map<string, { item: CatalogItem; qty: number }>()
-  for (const s of slots) {
-    const c = counts.get(s.item.id)
+  for (const it of items) {
+    const c = counts.get(it.id)
     if (c) c.qty++
-    else counts.set(s.item.id, { item: s.item, qty: 1 })
+    else counts.set(it.id, { item: it, qty: 1 })
   }
   return [...counts.values()]
 }

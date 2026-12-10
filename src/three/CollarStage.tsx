@@ -253,7 +253,7 @@ export interface CollarStageProps {
 export default function CollarStage({ design, byId, focus = 'all', spin = false, confetti = false, interactive = true, className, offset, shadow = true, phone }: CollarStageProps & { phone?: string | null }) {
   return (
     <div className={className}>
-      <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 0.2, 6.2], fov: 38 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+      <Canvas shadows dpr={[1, typeof window !== "undefined" && window.innerWidth < 768 ? 1.5 : 2]} camera={{ position: [0, 0.2, 6.2], fov: 38 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
         <ambientLight intensity={0.55} />
         <directionalLight position={[3, 5, 4]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
         <directionalLight position={[-4, -2, 2]} intensity={0.5} color={BRAND.pink} />
