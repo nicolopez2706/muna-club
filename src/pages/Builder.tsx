@@ -269,7 +269,7 @@ export default function Builder() {
           </label>
         )}
         {/* on the pet photo the adjust controls live at the bottom, so the note goes up top there */}
-        <div className={`pointer-events-none absolute z-10 rounded-2xl bg-white/85 px-3 py-1 text-[11px] font-semibold text-ink/70 backdrop-blur md:text-xs ${view === 'pet' && photo ? 'top-14 left-3 sm:top-[100px] md:top-[116px] md:left-5 lg:top-[68px]' : 'bottom-3 left-3 max-w-[60%] md:bottom-5 md:left-5'}`}>
+        <div className={`pointer-events-none absolute z-10 rounded-2xl bg-white/85 px-3 py-1 text-[11px] font-semibold text-ink/70 backdrop-blur md:text-xs ${view === 'pet' && photo ? 'top-14 left-3 sm:top-[140px] md:top-[156px] md:left-5 lg:top-[110px] lg:right-5 lg:left-auto' : 'bottom-3 left-3 max-w-[60%] md:bottom-5 md:left-5'}`}>
           Vista previa en 3D<span className={view === 'pet' && photo ? 'hidden' : 'hidden sm:inline'}> · el collar real, hecho a mano, puede variar un poco en colores y detalles</span>
         </div>
         <div className={`absolute right-3 bottom-3 rounded-full bg-ink/80 ${view === 'pet' ? 'hidden' : ''} px-3 py-1 text-xs font-semibold text-white md:right-5 md:bottom-5`}>
