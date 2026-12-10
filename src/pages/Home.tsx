@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
 import { lazyFresh } from '../lib/lazy'
+import type React from 'react'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Blobs from '../components/Blobs'
@@ -47,6 +48,25 @@ function randomDesign(items: CatalogItem[]): CollarDesign {
     dije_color: pick(DIJE_COLORS).hex,
     engraving: dije ? pick(['MUNA', 'BALU', 'LOLA', 'TOBY', 'NALA']) : '',
   }
+}
+
+/** mounts its children only when they get close to the screen, so the home page starts with a single 3D scene */
+function NearView({ children, fallback, className }: { children: React.ReactNode; fallback: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || near) return
+    if (!('IntersectionObserver' in window)) return setNear(true)
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '400px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [near])
+  return (
+    <div ref={ref} className={className}>
+      {near ? children : fallback}
+    </div>
+  )
 }
 
 function StageFallback() {
@@ -235,9 +255,11 @@ function Pieces() {
           <p className="mt-4 hidden max-w-md text-lg text-white/70 md:block">Tocá una pieza y mirala puesta en el collar.</p>
           <div className="relative -mx-4 mt-2 h-[260px] md:-mx-16 md:h-[440px]">
             <div className="absolute inset-[15%] rounded-full bg-pink/30 blur-3xl" />
-            <Suspense fallback={<StageFallback />}>
-              <CollarStage className="relative size-full" design={preview} byId={catalogById} focus="show" shadow={false} />
-            </Suspense>
+            <NearView className="size-full" fallback={<StageFallback />}>
+              <Suspense fallback={<StageFallback />}>
+                <CollarStage className="relative size-full" design={preview} byId={catalogById} focus="show" shadow={false} />
+              </Suspense>
+            </NearView>
             <AnimatePresence mode="wait">
               {shown && (
                 <motion.div key={shown.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-sm font-extrabold whitespace-nowrap text-ink md:bottom-4 md:px-4 md:py-2 md:text-base">

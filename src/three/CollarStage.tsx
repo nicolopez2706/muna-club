@@ -1,6 +1,6 @@
 import { ContactShadows, Environment, Float, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { BRAND } from '../lib/defaults'
 import type { CatalogItem, CollarDesign } from '../lib/types'
@@ -213,7 +213,8 @@ function Confetti({ count = 18, offset = [0, 0] }: { count?: number; offset?: [n
   const spread = Math.min(1.25, Math.max(0.6, (viewport.width * (1 - Math.abs(offset[0]) * 1.6)) / 4.6))
   const items = useMemo(() => {
     const colors = Object.values(BRAND)
-    const finishes = ['nacarada', 'tornasolada', 'plastica', 'perla'] as const
+    // no see-through finishes here: they make the GPU draw the whole scene twice every frame
+    const finishes = ['nacarada', 'plastica', 'perla', 'nacarada'] as const
     return Array.from({ length: count }, (_, i) => {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.4
       const r = 2.1 + Math.random() * 1.1
@@ -250,15 +251,37 @@ export interface CollarStageProps {
   shadow?: boolean
 }
 
+/** fades the canvas in once a few frames are drawn, so it appears smoothly instead of popping */
+function Ready({ onReady }: { onReady: () => void }) {
+  const n = useRef(0)
+  useFrame(() => {
+    if (++n.current === 3) onReady()
+  })
+  return null
+}
+
 export default function CollarStage({ design, byId, focus = 'all', spin = false, confetti = false, interactive = true, className, offset, shadow = true, phone }: CollarStageProps & { phone?: string | null }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(true)
+  const [ready, setReady] = useState(false)
+  // stop drawing while it's scrolled out of view: keeps scrolling smooth and saves battery
+  useEffect(() => {
+    const el = box.current
+    if (!el || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: '120px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const small = typeof window !== 'undefined' && window.innerWidth < 768
   return (
-    <div className={className}>
-      <Canvas shadows dpr={[1, typeof window !== "undefined" && window.innerWidth < 768 ? 1.5 : 2]} camera={{ position: [0, 0.2, 6.2], fov: 38 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+    <div ref={box} className={className} style={{ opacity: ready ? 1 : 0, transform: ready ? 'none' : 'scale(.96)', transition: 'opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1)' }}>
+      <Canvas frameloop={visible ? 'always' : 'never'} shadows={shadow} dpr={[1, small ? 1.5 : 2]} camera={{ position: [0, 0.2, 6.2], fov: 38 }} gl={{ antialias: !small, alpha: true, powerPreference: 'high-performance' }}>
+        <Ready onReady={() => setReady(true)} />
         <ambientLight intensity={0.55} />
-        <directionalLight position={[3, 5, 4]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
+        <directionalLight position={[3, 5, 4]} intensity={1.6} castShadow={shadow} shadow-mapSize={[1024, 1024]} />
         <directionalLight position={[-4, -2, 2]} intensity={0.5} color={BRAND.pink} />
         <Suspense fallback={null}>
-          <Environment resolution={256}>
+          <Environment resolution={small ? 128 : 256}>
             {/* a soft light room, so polished metal reflects something instead of black */}
             <color attach="background" args={['#b9adb3']} />
             <Lightformer intensity={2.5} position={[0, 4, 3]} scale={[8, 2, 1]} color="#ffffff" />
@@ -268,12 +291,12 @@ export default function CollarStage({ design, byId, focus = 'all', spin = false,
             <Lightformer form="ring" intensity={2} position={[2, 3, 5]} scale={2} color="#ffffff" />
           </Environment>
         </Suspense>
-        {confetti && <Confetti offset={offset} />}
+        {confetti && <Confetti count={small ? 12 : 18} offset={offset} />}
         <Rig focus={focus} spin={spin} offset={offset} orbit={interactive}>
-            <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.5}>
-              <Collar design={design} byId={byId} phone={phone} />
-            </Float>
-          </Rig>
+          <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.5}>
+            <Collar design={design} byId={byId} phone={phone} />
+          </Float>
+        </Rig>
         {shadow && <ContactShadows position={[0, -2.35, 0]} opacity={0.28} scale={9} blur={2.6} far={4} color="#7a2f6b" />}
       </Canvas>
     </div>
