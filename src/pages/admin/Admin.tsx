@@ -8,6 +8,7 @@ import AdminCustomers from './AdminCustomers'
 import AdminProducts from './AdminProducts'
 import AdminReviews from './AdminReviews'
 import AdminSales from './AdminSales'
+import AdminDiscounts from './AdminDiscounts'
 import { DraftBar } from './draft'
 import { useEffect } from 'react'
 import { useApp } from '../../store/app'
@@ -16,6 +17,7 @@ const TABS = [
   { to: 'pedidos', label: 'Pedidos', emoji: '📦' },
   { to: 'contabilidad', label: 'Contabilidad', emoji: '📈' },
   { to: 'productos', label: 'Productos y precios', emoji: '📿' },
+  { to: 'descuentos', label: 'Descuentos', emoji: '🏷️' },
   { to: 'clientes', label: 'Clientes', emoji: '👥' },
   { to: 'opiniones', label: 'Opiniones', emoji: '⭐' },
   { to: 'textos', label: 'Textos y fotos', emoji: '✏️' },
@@ -60,6 +62,7 @@ export default function Admin() {
           <Route path="ventas" element={<Navigate to="/admin/contabilidad" replace />} />
           <Route path="productos" element={<AdminProducts />} />
           <Route path="catalogo" element={<Navigate to="/admin/productos" replace />} />
+          <Route path="descuentos" element={<AdminDiscounts />} />
           <Route path="clientes" element={<AdminCustomers />} />
           <Route path="opiniones" element={<AdminReviews />} />
           <Route path="textos" element={<AdminContent />} />

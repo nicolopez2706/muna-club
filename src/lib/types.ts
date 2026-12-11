@@ -132,7 +132,36 @@ export interface Order {
   source?: 'web' | 'manual' | 'whatsapp'
   deleted_at?: string | null
   admin_note?: string | null
+  /** discount code used on the order (the database checks it and fills discount/subtotal) */
+  discount_code?: string | null
+  /** price before the discount */
+  subtotal?: number | null
+  /** amount taken off by the code */
+  discount?: number | null
 }
+
+/** a discount code the admins create: a % or a fixed amount, optionally from a minimum purchase */
+export interface DiscountCode {
+  id: string
+  code: string
+  kind: 'percent' | 'fixed'
+  value: number
+  /** minimum purchase for it to apply (0 = every purchase) */
+  min_total: number
+  active: boolean
+  starts_at?: string | null // yyyy-mm-dd
+  ends_at?: string | null
+  /** how many orders can use it in total (null = no limit) */
+  max_uses?: number | null
+  once_per_customer: boolean
+  note?: string | null
+  created_at: string
+  /** orders that used it (filled by the admin list) */
+  uses?: number
+}
+
+/** answer of the code check at checkout */
+export type DiscountCheck = { ok: true; code: string; discount: number; total: number; message: string } | { ok: false; message: string }
 
 /** a money movement that isn't a web order: purchase invoices, expenses, other income */
 export interface Movement {

@@ -10,12 +10,12 @@ import PatternTray from '../components/PatternTray'
 import PetForm, { speciesEmoji } from '../components/PetForm'
 import Swatch, { finishName } from '../components/Swatch'
 import { toast } from '../components/Toast'
-import { auth as authApi, newOrderCode, orders, pets as petsApi, stockAlerts, uploadImage } from '../lib/api'
+import { auth as authApi, discounts, newOrderCode, orders, pets as petsApi, stockAlerts, uploadImage } from '../lib/api'
 import { BRAID_COLORS, DIJE_COLORS, NEUTRAL_CORD } from '../lib/defaults'
 import { isAvailable, unavailableIn } from '../lib/availability'
 import { GLITTER_AMOUNTS, GLITTER_COLORS, GLITTER_KINDS, MAX_GLITTER_COLORS, glitterText } from '../lib/glitter'
 import { MAX_BEADS, dijeAvailable, estimate, priceOf, styleName, money, pieceCounts, summarize } from '../lib/order'
-import type { CatalogItem, Pet } from '../lib/types'
+import type { CatalogItem, DiscountCheck, Pet } from '../lib/types'
 import { surprisePattern } from '../lib/surprise'
 import { useApp } from '../store/app'
 import { useDesign } from '../store/design'
@@ -112,6 +112,8 @@ export default function Builder() {
   const [filter, setFilter] = useState<string>('todas')
   const [busy, setBusy] = useState(false)
   const [notifyFor, setNotifyFor] = useState<CatalogItem | null>(null)
+  /** discount code the customer validated at the summary step */
+  const [promo, setPromo] = useState<Extract<DiscountCheck, { ok: true }> | null>(null)
   const nav = useNavigate()
 
   useEffect(() => {
@@ -161,6 +163,24 @@ export default function Builder() {
   const shownBeads = beads.filter((b) => filter === 'todas' || group(b) === filter)
   const total = useMemo(() => estimate(design, catalogById, site.pricing), [design, catalogById, site.pricing])
   const pieces = useMemo(() => pieceCounts(design, catalogById), [design, catalogById])
+  // the price changed (other style, dije on/off): check the code again for the new amount
+  const promoCode = promo?.code
+  useEffect(() => {
+    if (!promoCode) return
+    let live = true
+    discounts
+      .check(promoCode, total)
+      .then((r) => {
+        if (!live) return
+        setPromo(r.ok ? r : null)
+        if (!r.ok) toast(`Sacamos el código ${promoCode}: ${r.message}`, 'error')
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [promoCode, total])
+  const finalTotal = promo ? promo.total : total
 
   const go = (n: number) => {
     setStep(Math.max(0, Math.min(STEPS.length - 1, n)))
@@ -213,8 +233,8 @@ export default function Builder() {
     try {
       const final = dijeOn ? { ...design, dije_phone: phone } : design
       const code = newOrderCode()
-      const summary = summarize(final, catalogById, pet, user, total, site, code)
-      const o = await orders.create({ code, pet_id: pet?.id ?? null, pet_snapshot: pet, customer_snapshot: { full_name: user.full_name, email: user.email, phone: user.phone || phone, city: user.city }, design: final, summary, total })
+      const summary = summarize(final, catalogById, pet, user, total, site, code, promo && { code: promo.code, amount: promo.discount })
+      const o = await orders.create({ code, pet_id: pet?.id ?? null, pet_snapshot: pet, customer_snapshot: { full_name: user.full_name, email: user.email, phone: user.phone || phone, city: user.city }, design: final, summary, total, discount_code: promo?.code ?? null })
       nav(`/pedido/${o.id}`)
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -652,12 +672,27 @@ export default function Builder() {
                       </ul>
                     </details>
                     {site.pricing.show_prices && total > 0 && (
-                      <div className="flex items-center justify-between border-t-2 border-dashed border-ink/15 pt-3">
-                        <span className="font-bold">Precio</span>
-                        <span className="font-extrabold text-3xl">{money(total, site.pricing.currency)}</span>
+                      <div className="border-t-2 border-dashed border-ink/15 pt-3">
+                        {promo && (
+                          <>
+                            <div className="flex items-center justify-between text-ink/60">
+                              <span>Subtotal</span>
+                              <span className="font-bold">{money(total, site.pricing.currency)}</span>
+                            </div>
+                            <div className="flex items-center justify-between text-blue">
+                              <span className="font-bold">Código {promo.code}</span>
+                              <span className="font-bold">-{money(promo.discount, site.pricing.currency)}</span>
+                            </div>
+                          </>
+                        )}
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold">Precio</span>
+                          <span className="font-extrabold text-3xl">{money(finalTotal, site.pricing.currency)}</span>
+                        </div>
                       </div>
                     )}
                   </div>
+                  <DiscountBox total={total} applied={promo} onChange={setPromo} showAmounts={site.pricing.show_prices} currency={site.pricing.currency} />
                   <p className="rounded-2xl bg-cream p-3 text-sm text-ink/70">
                     🎨 El collar que ves es una <b>vista previa en 3D</b>, una representación digital de tu diseño. Como cada collar se hace a mano, con cuentas y glitter reales, los colores, tamaños y brillos pueden variar un poco.
                   </p>
@@ -743,5 +778,64 @@ function NeckInput({ value, onChange }: { value: number | null; onChange: (cm: n
       }}
       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
     />
+  )
+}
+
+/** "¿Tenés un código de descuento?" field at the summary step */
+function DiscountBox({ total, applied, onChange, showAmounts, currency }: { total: number; applied: Extract<DiscountCheck, { ok: true }> | null; onChange: (r: Extract<DiscountCheck, { ok: true }> | null) => void; showAmounts: boolean; currency: string }) {
+  const [code, setCode] = useState('')
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function apply(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const r = await discounts.check(code, total)
+      if (r.ok) {
+        onChange(r)
+        setCode('')
+        toast(`¡Código aplicado! ${r.message} 🎉`)
+      } else setError(r.message)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (applied)
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-teal/15 p-3">
+        <span className="text-sm">
+          🏷️ <b>{applied.code}</b> · {applied.message}
+          {showAmounts && applied.message.includes("%") && <> (ahorrás {money(applied.discount, currency)})</>}
+        </span>
+        <button className="btn btn-ghost btn-sm" onClick={() => onChange(null)}>
+          Quitar
+        </button>
+      </div>
+    )
+  if (!open)
+    return (
+      <button className="text-left text-sm font-bold text-blue underline-offset-4 hover:underline" onClick={() => setOpen(true)}>
+        🏷️ ¿Tenés un código de descuento?
+      </button>
+    )
+  return (
+    <form onSubmit={apply} className="rounded-2xl bg-white p-3 shadow-sm">
+      <label className="label" htmlFor="promo">
+        Código de descuento
+      </label>
+      <div className="mt-1 flex gap-2">
+        <input id="promo" className="input flex-1 uppercase" value={code} onChange={(e) => (setCode(e.target.value), setError(''))} placeholder="Ej: MUNA10" autoComplete="off" autoFocus />
+        <button className="btn btn-blue" disabled={busy || !code.trim()}>
+          {busy ? '…' : 'Aplicar'}
+        </button>
+      </div>
+      {error && <p className="mt-2 text-sm font-bold text-orange">{error}</p>}
+    </form>
   )
 }
