@@ -5,7 +5,7 @@
  */
 import { supabase } from './supabase'
 import { DEFAULT_CATALOG, DEFAULT_CONTENT } from './defaults'
-import type { CatalogItem, MailSettings, Movement, Order, OrderStatus, Pet, Profile, Review, SiteContent, StockAlert } from './types'
+import type { CatalogItem, DiscountCheck, DiscountCode, MailSettings, Movement, Order, OrderStatus, Pet, Profile, Review, SiteContent, StockAlert } from './types'
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
 
@@ -21,6 +21,7 @@ interface DemoDB {
   alerts?: StockAlert[]
   reviews?: Review[]
   movements?: Movement[]
+  discounts?: DiscountCode[]
   drafts?: Record<string, unknown>
   private?: Record<string, unknown>
 }
@@ -64,6 +65,7 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
 
 /** errors that mean a SQL file was not run yet in Supabase */
 function friendlyDbError(msg: string) {
+  if (/discount/i.test(msg) && /does not exist|schema cache|could not find/i.test(msg)) return 'Falta correr descuentos.sql en Supabase (SQL Editor).'
   if (/movements|bucket not found/i.test(msg)) return 'Falta correr contabilidad.sql en Supabase (SQL Editor).'
   if (/permission denied for table/i.test(msg)) return 'Falta correr permisos.sql en Supabase (SQL Editor).'
   if (/does not exist|could not find the table|schema cache/i.test(msg)) return 'Falta correr admin-v2.sql en Supabase (SQL Editor).'
@@ -356,7 +358,16 @@ export const orders = {
     const me = await auth.current()
     if (!me) throw new Error('Iniciá sesión para enviar tu pedido')
     const row: Order = { ...o, code: o.code ?? newOrderCode(), source: 'web', id: uid(), user_id: me.id, status: 'nuevo', created_at: new Date().toISOString() }
+    // the database checks the code and sets subtotal/discount/total itself; without a code the column isn't sent
+    if (!row.discount_code) delete row.discount_code
+    delete row.subtotal
+    delete row.discount
     if (!supabase) {
+      if (row.discount_code) {
+        const r = discountCheck(row.discount_code, row.total, demo.read(), me.id)
+        if (!r.ok) throw new Error(r.message)
+        Object.assign(row, { discount_code: r.code, subtotal: row.total, discount: r.discount, total: r.total })
+      }
       demo.update((db) => {
         db.orders.unshift(row)
         // same as the database trigger: each web order takes its pieces from stock
@@ -505,6 +516,75 @@ export const reviews = {
       return
     }
     must(await supabase.from('reviews').delete().eq('id', id))
+  },
+}
+
+/* ---------------- discount codes ---------------- */
+const today = () => new Date().toLocaleDateString('en-CA') // yyyy-mm-dd, local time
+const usedBy = (list: Order[], code: string) => list.filter((o) => !o.deleted_at && o.discount_code?.toUpperCase() === code.toUpperCase())
+const fmt = (n: number) => '$' + new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(n)
+
+/** demo-mode twin of the check_discount function in descuentos.sql */
+function discountCheck(raw: string, total: number, db: DemoDB, userId?: string): DiscountCheck {
+  const d = (db.discounts ?? []).find((x) => x.code.toUpperCase() === raw.trim().toUpperCase())
+  if (!d || !d.active) return { ok: false, message: 'Ese código no existe o ya no está activo' }
+  if (d.starts_at && today() < d.starts_at) return { ok: false, message: 'Ese código todavía no está vigente' }
+  if (d.ends_at && today() > d.ends_at) return { ok: false, message: 'Ese código ya venció' }
+  if (total < d.min_total) return { ok: false, message: `Este código es para compras desde ${fmt(d.min_total)}` }
+  const used = usedBy(db.orders, d.code)
+  if (d.max_uses != null && used.length >= d.max_uses) return { ok: false, message: 'Ese código ya se usó todas las veces posibles' }
+  if (d.once_per_customer && userId && used.some((o) => o.user_id === userId)) return { ok: false, message: 'Ya usaste este código en otro pedido' }
+  const off = Math.min(total, d.kind === 'percent' ? Math.round((total * d.value) / 100) : d.value)
+  return { ok: true, code: d.code.toUpperCase(), discount: off, total: total - off, message: d.kind === 'percent' ? `${d.value}% de descuento` : `${fmt(d.value)} de descuento` }
+}
+
+const numDiscount = (d: DiscountCode): DiscountCode => ({ ...d, value: Number(d.value), min_total: Number(d.min_total) })
+export type DiscountInput = Omit<DiscountCode, 'id' | 'created_at' | 'uses'>
+
+export const discounts = {
+  /** every code with how many (not trashed) orders used it; admin only */
+  async all(): Promise<DiscountCode[]> {
+    if (!supabase) {
+      const db = demo.read()
+      return (db.discounts ?? []).map((d) => ({ ...d, uses: usedBy(db.orders, d.code).length })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    }
+    const list = (must(await supabase.from('discount_codes').select('*').order('created_at', { ascending: false })) ?? []) as DiscountCode[]
+    const used = (must(await supabase.from('orders').select('discount_code').not('discount_code', 'is', null).is('deleted_at', null)) ?? []) as { discount_code: string }[]
+    return list.map((d) => ({ ...numDiscount(d), uses: used.filter((o) => o.discount_code.toUpperCase() === d.code.toUpperCase()).length }))
+  },
+  async save(d: DiscountInput, id?: string): Promise<DiscountCode> {
+    const clean = { ...d, code: d.code.trim().toUpperCase() }
+    if (!supabase) {
+      let out!: DiscountCode
+      demo.update((db) => {
+        db.discounts ??= []
+        if (db.discounts.some((x) => x.id !== id && x.code.toUpperCase() === clean.code)) throw new Error('Ya existe un código con ese nombre')
+        const old = id ? db.discounts.find((x) => x.id === id) : undefined
+        out = { ...clean, id: old?.id ?? uid(), created_at: old?.created_at ?? new Date().toISOString() }
+        db.discounts = [...db.discounts.filter((x) => x.id !== out.id), out]
+      })
+      return out
+    }
+    const q = id ? supabase.from('discount_codes').update(clean).eq('id', id) : supabase.from('discount_codes').insert(clean)
+    const res = await q.select().single()
+    if (res.error && /duplicate key|unique/i.test(res.error.message)) throw new Error('Ya existe un código con ese nombre')
+    return numDiscount(must(res) as DiscountCode)
+  },
+  async remove(id: string) {
+    if (!supabase) {
+      demo.update((db) => (db.discounts = (db.discounts ?? []).filter((x) => x.id !== id)))
+      return
+    }
+    must(await supabase.from('discount_codes').delete().eq('id', id))
+  },
+  /** checks a code for a purchase amount (used at checkout) */
+  async check(code: string, total: number): Promise<DiscountCheck> {
+    if (!code.trim()) return { ok: false, message: 'Escribí un código' }
+    if (!supabase) return discountCheck(code, total, demo.read(), (await auth.current())?.id)
+    const { data, error } = await supabase.rpc('check_discount', { p_code: code.trim(), p_total: total })
+    if (error) throw new Error(/check_discount|schema cache|does not exist/i.test(error.message) ? 'Los códigos de descuento todavía no están activos' : error.message)
+    const r = data as DiscountCheck
+    return r.ok ? { ...r, discount: Number(r.discount), total: Number(r.total) } : r
   },
 }
 

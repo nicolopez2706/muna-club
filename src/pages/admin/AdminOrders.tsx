@@ -262,6 +262,7 @@ export default function AdminOrders() {
                     <b className="text-ink/80">{o.code ?? '—'}</b> · {SOURCE[o.source ?? 'web']} · {day(o.created_at)}
                     {o.design && ` · ${styleName(o.design.style)}`}
                     {o.total > 0 && ` · ${money(o.total, site.pricing.currency)}`}
+                    {o.discount_code && <span className="ml-1 rounded-full bg-teal/20 px-2 py-0.5 text-xs font-bold text-ink/70">🏷️ {o.discount_code}{Number(o.discount) > 0 && ` -${money(Number(o.discount), site.pricing.currency)}`}</span>}
                   </p>
                 </div>
                 <StatusBadge def={st} />

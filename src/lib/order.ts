@@ -36,7 +36,7 @@ export function estimate(design: CollarDesign, _byId: Record<string, CatalogItem
   return priceOf(design.style, design.dije && dijeAvailable(design.style, pricing), pricing) || 0
 }
 
-export function summarize(design: CollarDesign, byId: Record<string, CatalogItem>, pet: Partial<Pet> | null, me: Partial<Profile> | null, total: number, site: SiteContent, code?: string) {
+export function summarize(design: CollarDesign, byId: Record<string, CatalogItem>, pet: Partial<Pet> | null, me: Partial<Profile> | null, total: number, site: SiteContent, code?: string, discount?: { code: string; amount: number } | null) {
   const lines: string[] = []
   lines.push(`🐾 *Nuevo pedido Muna Club*${code ? ` · *${code}*` : ''}`)
   lines.push('')
@@ -69,7 +69,12 @@ export function summarize(design: CollarDesign, byId: Record<string, CatalogItem
     lines.push('')
     lines.push(`📝 *Notas:* ${design.notes.trim()}`)
   }
-  if (site.pricing.show_prices && total > 0) {
+  if (discount && discount.amount > 0) {
+    lines.push('')
+    lines.push(`🧾 *Subtotal:* ${money(total, site.pricing.currency)}`)
+    lines.push(`🏷️ *Código ${discount.code}:* -${money(discount.amount, site.pricing.currency)}`)
+    lines.push(`💸 *Precio:* ${money(total - discount.amount, site.pricing.currency)}`)
+  } else if (site.pricing.show_prices && total > 0) {
     lines.push('')
     lines.push(`💸 *Precio:* ${money(total, site.pricing.currency)}`)
   }
