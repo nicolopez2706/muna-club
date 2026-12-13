@@ -45,7 +45,9 @@ function AvailabilitySection() {
       setBusy(false)
     }
   }
-  const outCount = off.length
+  // only count things that still exist (a colour that was removed can stay saved as "no hay")
+  const known = new Set(GROUPS.flatMap((g) => g.items.map((it) => availKey(g.kind, it.v))))
+  const outCount = off.filter((k) => known.has(k)).length
   return (
     <section>
       <h2 className="mb-1 text-2xl font-extrabold">Hay / no hay</h2>
