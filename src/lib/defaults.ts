@@ -150,14 +150,20 @@ export const DIJE_COLORS = [
   { name: 'Naranja', hex: '#F55A32' },
   { name: 'Rosa', hex: '#FFAAC3' },
   { name: 'Amarillo', hex: '#FFD719' },
-  { name: 'Lima', hex: '#D2D741' },
   { name: 'Azul', hex: '#465AE1' },
   { name: 'Verde agua', hex: '#6EC8BE' },
   { name: 'Blanco', hex: '#FFFFFF' },
   { name: 'Lila', hex: '#B79CF2' },
   { name: 'Rojo', hex: '#D9141E' },
+  { name: 'Violeta', hex: '#7B3FC4' },
+  { name: 'Celeste', hex: '#7CC8F2' },
+  { name: 'Verde oscuro', hex: '#1F6B3A' },
+  { name: 'Verde manzana', hex: '#8BD346' },
+  { name: 'Fucsia', hex: '#E8178A' },
 ]
 
-export const colorName = (hex?: string | null) => [...BRAID_COLORS, ...DIJE_COLORS].find((c) => c.hex.toLowerCase() === (hex ?? '').toLowerCase())?.name ?? hex ?? ''
+// Lima was taken out (2026-12): old orders that used it still show its name
+const OLD_COLORS = [{ name: 'Lima', hex: '#D2D741' }]
+export const colorName = (hex?: string | null) => [...BRAID_COLORS, ...DIJE_COLORS, ...OLD_COLORS].find((c) => c.hex.toLowerCase() === (hex ?? '').toLowerCase())?.name ?? hex ?? ''
 
 export const PERSONALITY_TAGS = ['juguetón', 'dormilón', 'mimoso', 'aventurero', 'tranqui', 'curioso', 'glotón', 'tímido', 'sociable', 'guardián']
