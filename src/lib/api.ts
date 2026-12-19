@@ -7,7 +7,27 @@ import { supabase } from './supabase'
 import { DEFAULT_CATALOG, DEFAULT_CONTENT } from './defaults'
 import type { CatalogItem, DiscountCheck, DiscountCode, MailSettings, Movement, Order, OrderStatus, Pet, Profile, Review, SiteContent, StockAlert } from './types'
 
-const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
+/**
+ * A real UUID v4 everywhere. Some phone browsers (in-app ones like Instagram's, older iOS) have no
+ * crypto.randomUUID, and the database only takes proper UUIDs, so build one from random bytes.
+ */
+export function uid(): string {
+  const c = globalThis.crypto
+  if (c?.randomUUID) {
+    try {
+      return c.randomUUID()
+    } catch {
+      /* not a secure context: fall through */
+    }
+  }
+  const b = new Uint8Array(16)
+  if (c?.getRandomValues) c.getRandomValues(b)
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256)
+  b[6] = (b[6] & 0x0f) | 0x40 // version 4
+  b[8] = (b[8] & 0x3f) | 0x80 // variant
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
 
 /* ---------------- demo storage ---------------- */
 const LS = 'muna-demo-v1'

@@ -3,7 +3,7 @@ import { lazyFresh } from '../../lib/lazy'
 import Modal from '../../components/Modal'
 import Swatch, { finishName } from '../../components/Swatch'
 import { toast } from '../../components/Toast'
-import { catalog as catalogApi, uploadImage } from '../../lib/api'
+import { catalog as catalogApi, uid, uploadImage } from '../../lib/api'
 import { saveCatalogDraft, useWorking } from './draft'
 import { DEFAULT_DESIGN } from '../../lib/defaults'
 import { money } from '../../lib/order'
@@ -42,7 +42,7 @@ function Editor({ initial, onDone }: { initial: Partial<CatalogItem>; onDone: ()
     if (!it.name?.trim()) return toast('Ponele un nombre', 'error')
     setBusy(true)
     try {
-      const row = { ...it, name: it.name.trim(), id: it.id ?? crypto.randomUUID() } as CatalogItem
+      const row = { ...it, name: it.name.trim(), id: it.id ?? uid() } as CatalogItem
       await saveCatalogDraft((items) => (items.some((x) => x.id === row.id) ? items.map((x) => (x.id === row.id ? { ...x, ...row } : x)) : [...items, row]))
       toast('Pieza guardada ✨')
       onDone()
